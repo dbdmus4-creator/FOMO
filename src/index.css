@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --fomo-orange: #B85C38;
+    --fomo-orange-dark: #9B492A;
+    --fomo-ivory: #F5EBDD;
+    --fomo-cream: #FAF5EE;
+    --fomo-beige: #EADBC8;
+    --fomo-beige-dark: #DECAB2;
+    --fomo-black: #292725;
+    --fomo-charcoal: #4A4642;
+    --fomo-muted: #78716A;
+    --fomo-green: #2F6F4E;
+    --fomo-red: #B93829;
+    --fomo-amber: #C97A2B;
+  }
+
+  body {
+    background-color: #F5EBDD;
+    color: #292725;
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    margin: 0;
+    padding: 0;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .font-mono-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Custom subtle scrollbars matching Warm Ivory aesthetic */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F5EBDD;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D6C3AC;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B85C38;
+}
