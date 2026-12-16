@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Lock, LogOut, Save, User } from 'lucide-react';
+import { Bell, CheckCircle2, Cloud, LogOut, Save, ShieldCheck, User } from 'lucide-react';
 import { UserProfile } from '../types/finance';
 import { fomoApi } from '../utils/api';
 import { AvatarBadge } from './LifestyleArtwork';
@@ -8,6 +8,8 @@ interface ProfileSettingsViewProps {
   user: UserProfile;
   onUserUpdated: (user: UserProfile) => void;
   onLogout: () => void;
+  browserNotifPermission?: NotificationPermission | 'unsupported';
+  onEnableBrowserNotifications?: () => Promise<void>;
 }
 
 const AVATAR_OPTIONS = [
@@ -21,6 +23,8 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   user,
   onUserUpdated,
   onLogout,
+  browserNotifPermission = 'unsupported',
+  onEnableBrowserNotifications,
 }) => {
   const [name, setName] = useState(user.name);
   const [occupation, setOccupation] = useState(user.occupation);
@@ -31,25 +35,17 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   const [profilePicture, setProfilePicture] = useState(
     user.profile_picture || 'avatar-orange'
   );
-  const [notifications, setNotifications] = useState(
-    user.notification_preferences || {
-      budget_alerts: true,
-      goal_reminders: true,
-      scheme_updates: true,
-      monthly_summary: true,
-    }
-  );
+  const [notifications, setNotifications] = useState({
+    budget_alerts: user.notification_preferences?.budget_alerts ?? true,
+    goal_reminders: user.notification_preferences?.goal_reminders ?? true,
+    scheme_updates: user.notification_preferences?.scheme_updates ?? true,
+    monthly_summary: user.notification_preferences?.monthly_summary ?? true,
+    recurring_reminders: user.notification_preferences?.recurring_reminders ?? true,
+  });
 
   const [profileMsg, setProfileMsg] = useState<string | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
-
-  // Password form state
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [passwordMsg, setPasswordMsg] = useState<string | null>(null);
-  const [passwordError, setPasswordError] = useState<string | null>(null);
-  const [isSavingPassword, setIsSavingPassword] = useState(false);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,37 +68,11 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
         notification_preferences: notifications,
       });
       onUserUpdated(res.user);
-      setProfileMsg('Profile and notification preferences saved.');
+      setProfileMsg('Profile and notification preferences saved to cloud.');
     } catch (err) {
       setProfileError(err instanceof Error ? err.message : 'Could not update profile.');
     } finally {
       setIsSavingProfile(false);
-    }
-  };
-
-  const handleSavePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setPasswordMsg(null);
-    setPasswordError(null);
-
-    if (!currentPassword || newPassword.length < 6) {
-      setPasswordError('Please enter your current password and a new password (6+ characters).');
-      return;
-    }
-
-    setIsSavingPassword(true);
-    try {
-      const res = await fomoApi.updatePassword({
-        currentPassword,
-        newPassword,
-      });
-      setPasswordMsg(res.message);
-      setCurrentPassword('');
-      setNewPassword('');
-    } catch (err) {
-      setPasswordError(err instanceof Error ? err.message : 'Failed to update password.');
-    } finally {
-      setIsSavingPassword(false);
     }
   };
 
@@ -273,6 +243,10 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                 key: 'monthly_summary',
                 label: 'Monthly household cash flow digest',
               },
+              {
+                key: 'recurring_reminders',
+                label: 'Upcoming & due recurring income/expense reminders',
+              },
             ].map((item) => {
               const checked =
                 notifications[item.key as keyof typeof notifications] ?? true;
@@ -296,6 +270,33 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                 </label>
               );
             })}
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-2xl bg-[#EADBC8]/60 text-xs">
+              <div className="space-y-0.5">
+                <p className="font-semibold text-[#292725] flex items-center gap-1.5">
+                  <Bell className="w-3.5 h-3.5 text-[#B85C38]" />
+                  <span>Browser Alerts for Due Schedules</span>
+                </p>
+                <p className="text-[11px] text-[#4A4642]">
+                  {browserNotifPermission === 'granted'
+                    ? 'Allowed on this browser for due recurring reminders.'
+                    : browserNotifPermission === 'denied'
+                    ? 'Blocked in browser settings. Enable notifications in your site permissions if needed.'
+                    : browserNotifPermission === 'unsupported'
+                    ? 'Browser notifications are not supported on this device.'
+                    : 'Optional desktop/mobile browser alert when a recurring item is due.'}
+                </p>
+              </div>
+              {browserNotifPermission === 'default' && onEnableBrowserNotifications && (
+                <button
+                  type="button"
+                  onClick={onEnableBrowserNotifications}
+                  className="px-3.5 py-2 rounded-xl bg-[#292725] text-[#FAF5EE] text-xs font-semibold cursor-pointer whitespace-nowrap self-start sm:self-center"
+                >
+                  Enable Alerts
+                </button>
+              )}
+            </div>
           </div>
 
           <button
@@ -308,82 +309,47 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
           </button>
         </form>
 
-        {/* Password Security & Architecture Info */}
+        {/* Connected Google Account & Cloud Sync Card */}
         <div className="lg:col-span-5 space-y-6">
-          <form
-            onSubmit={handleSavePassword}
-            className="bg-[#FAF5EE] rounded-[32px] p-6 sm:p-7 border border-[#292725]/10 space-y-4"
-          >
+          <div className="bg-[#FAF5EE] rounded-[32px] p-6 sm:p-7 border border-[#292725]/10 space-y-4">
             <div className="flex items-center gap-2 border-b border-[#292725]/10 pb-3">
-              <Lock className="w-4 h-4 text-[#B85C38]" />
+              <Cloud className="w-4 h-4 text-[#B85C38]" />
               <h2 className="text-lg font-display font-extrabold text-[#292725]">
-                Password Management
+                Connected Google Account & Sync
               </h2>
             </div>
 
-            {passwordMsg && (
-              <div className="p-3 rounded-2xl bg-[#2F6F4E]/15 text-[#2F6F4E] text-xs font-semibold">
-                {passwordMsg}
-              </div>
-            )}
-
-            {passwordError && (
-              <div className="p-3 rounded-2xl bg-[#B93829]/10 text-[#B93829] text-xs font-semibold">
-                {passwordError}
-              </div>
-            )}
-
-            <div>
-              <label
-                htmlFor="curr-password"
-                className="block text-xs font-semibold text-[#292725] mb-1"
-              >
-                Current Password
-              </label>
-              <input
-                id="curr-password"
-                type="password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full px-4 py-3 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-sm text-[#292725]"
-              />
+            <div className="p-4 rounded-2xl bg-[#F5EBDD] border border-[#292725]/10 space-y-1.5">
+              <span className="text-[11px] font-semibold text-[#2F6F4E]">
+                Cloud Sync Active · Persistent Session
+              </span>
+              <p className="text-sm font-display font-bold text-[#292725] break-all">
+                {user.email}
+              </p>
+              <p className="text-xs text-[#4A4642]">
+                Signed in via Google Authentication. Your session stays active across browser
+                reloads until you click Sign Out.
+              </p>
             </div>
 
-            <div>
-              <label
-                htmlFor="new-password"
-                className="block text-xs font-semibold text-[#292725] mb-1"
-              >
-                New Password (6+ characters)
-              </label>
-              <input
-                id="new-password"
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full px-4 py-3 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-sm text-[#292725]"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={isSavingPassword}
-              className="w-full py-3 px-5 rounded-2xl bg-[#292725] hover:bg-[#3D3A37] text-[#F5EBDD] font-display font-bold text-xs transition-colors cursor-pointer"
-            >
-              {isSavingPassword ? 'Updating...' : 'Update Password'}
-            </button>
-          </form>
+            <p className="text-xs text-[#78716A] leading-relaxed">
+              Every income entry, household expense, monthly budget limit, and savings goal is
+              saved permanently to your personal Cloud Firestore workspace and remains intact across
+              visits and app updates.
+            </p>
+          </div>
 
           <div className="bg-[#EADBC8] rounded-[32px] p-6 border border-[#292725]/10 space-y-2 text-xs text-[#292725]">
-            <p className="font-display font-bold text-sm">
-              Account Privacy & Database Isolation
-            </p>
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#B85C38]" />
+              <p className="font-display font-bold text-sm">
+                Account Privacy & Cloud Isolation
+              </p>
+            </div>
             <p className="text-[#4A4642] leading-relaxed">
-              Your financial records are stored in a relational SQLite database scoped strictly to
-              your user ID (<code>#{user.id}</code>). Passwords are encrypted with cryptographic
-              salted hashing and never stored in plain text.
+              Your financial records are stored in Cloud Firestore and strictly isolated to your
+              verified Google account. Nobody else can view, edit, or delete your personal
+              transactions, budgets, or savings goals.
             </p>
           </div>
         </div>

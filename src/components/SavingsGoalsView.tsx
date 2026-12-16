@@ -121,7 +121,7 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
     }
   };
 
-  const handleDeleteGoal = async (id: number) => {
+  const handleDeleteGoal = async (id: string) => {
     try {
       await fomoApi.deleteGoal(id);
       await onRefresh();

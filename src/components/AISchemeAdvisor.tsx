@@ -20,8 +20,11 @@ import { formatINR } from '../utils/financeCalculations';
 interface AISchemeAdvisorProps {
   user?: UserProfile;
   monthlyIncome?: number;
+  totalIncome?: number;
   monthlyExpenses?: number;
   totalSavings?: number;
+  topExpenseCategories?: string;
+  activeGoalsSummary?: string;
 }
 
 const INDIAN_STATES = [
@@ -59,8 +62,11 @@ const QUICK_PROMPTS = [
 export const AISchemeAdvisor: React.FC<AISchemeAdvisorProps> = ({
   user,
   monthlyIncome = 0,
+  totalIncome = 0,
   monthlyExpenses = 0,
   totalSavings = 0,
+  topExpenseCategories = '',
+  activeGoalsSummary = '',
 }) => {
   const [selectedState, setSelectedState] = useState<string>(
     'All India (Central Schemes)'
@@ -105,6 +111,18 @@ export const AISchemeAdvisor: React.FC<AISchemeAdvisorProps> = ({
 
   const threadEndRef = useRef<HTMLDivElement | null>(null);
 
+  const buildFinancialContext = () => ({
+    name: user?.name,
+    occupation: user?.occupation,
+    familySize: user?.family_size || 1,
+    monthlyIncome,
+    totalIncome,
+    monthlyExpenses,
+    totalSavings,
+    topExpenseCategories,
+    activeGoals: activeGoalsSummary,
+  });
+
   const handleGeneratePersonalization = async () => {
     setIsGeneratingReport(true);
     setReportError(null);
@@ -114,6 +132,7 @@ export const AISchemeAdvisor: React.FC<AISchemeAdvisorProps> = ({
         ageGroup,
         employmentStatus,
         priorityCategory,
+        financialContext: buildFinancialContext(),
       });
       setPersonalizedReport(res.recommendationText);
       setReportSources(res.sources || []);
@@ -158,6 +177,7 @@ export const AISchemeAdvisor: React.FC<AISchemeAdvisorProps> = ({
         state: selectedState,
         ageGroup,
         employmentStatus,
+        financialContext: buildFinancialContext(),
       });
 
       const botReply: SchemeChatMessage = {

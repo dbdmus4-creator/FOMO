@@ -22,6 +22,8 @@ from models import (
     Budget,
     SavingsGoal,
     GovernmentScheme,
+    SmartDetectionSetting,
+    DetectedTransaction,
 )
 
 app = Flask(__name__)
@@ -57,7 +59,6 @@ def serialize_user(user: User):
         "id": user.id,
         "name": user.name,
         "email": user.email,
-        "is_demo": bool(user.is_demo),
         "created_at": user.created_at,
         "profile_picture": profile.profile_picture if profile else "avatar-orange",
         "preferred_currency": profile.preferred_currency if profile else "INR",
@@ -447,8 +448,142 @@ def get_scheme(scheme_id):
     return jsonify({"scheme": record.to_dict()})
 
 
+# ==============================================================================
+# 7. SMART TRANSACTION DETECTION ENDPOINTS (ANDROID COMPANION & DEMO API)
+# ==============================================================================
+@app.route("/api/smart-detection", methods=["GET"])
+@require_auth
+def get_smart_detection():
+    setting = SmartDetectionSetting.query.filter_by(user_id=g.current_user.id).first()
+    if not setting:
+        setting = SmartDetectionSetting(user_id=g.current_user.id)
+        db.session.add(setting)
+        db.session.commit()
+
+    records = (
+        DetectedTransaction.query.filter_by(user_id=g.current_user.id)
+        .order_by(DetectedTransaction.transaction_date.desc(), DetectedTransaction.id.desc())
+        .all()
+    )
+    return jsonify({
+        "settings": setting.to_dict(),
+        "transactions": [r.to_dict() for r in records],
+    })
+
+
+@app.route("/api/smart-detection/settings", methods=["PUT"])
+@require_auth
+def update_smart_detection_settings():
+    setting = SmartDetectionSetting.query.filter_by(user_id=g.current_user.id).first()
+    if not setting:
+        setting = SmartDetectionSetting(user_id=g.current_user.id)
+        db.session.add(setting)
+
+    data = request.get_json() or {}
+    if "enabled" in data:
+        setting.enabled = bool(data["enabled"])
+    if "sms_permission_granted" in data:
+        setting.sms_permission_granted = bool(data["sms_permission_granted"])
+    if "notification_permission_granted" in data:
+        setting.notification_permission_granted = bool(data["notification_permission_granted"])
+    if "on_device_only" in data:
+        setting.on_device_only = bool(data["on_device_only"])
+    if "auto_block_otp" in data:
+        setting.auto_block_otp = bool(data["auto_block_otp"])
+    setting.updated_at = datetime.utcnow().isoformat()
+    db.session.commit()
+
+    return jsonify({"settings": setting.to_dict()})
+
+
+@app.route("/api/smart-detection/<int:det_id>/confirm", methods=["POST"])
+@require_auth
+def confirm_detected_transaction(det_id):
+    record = DetectedTransaction.query.filter_by(id=det_id, user_id=g.current_user.id).first()
+    if not record:
+        return jsonify({"error": "Detected transaction not found."}), 404
+    if record.status == "confirmed":
+        return jsonify({"error": "This transaction has already been confirmed."}), 409
+
+    data = request.get_json() or {}
+    amount = float(data.get("amount", record.amount))
+    merchant = str(data.get("merchant_or_sender", record.merchant_or_sender)).strip()
+    category = str(data.get("category", record.suggested_category)).strip()
+    direction = str(data.get("direction", record.direction)).strip()
+    tx_date = str(data.get("transaction_date", record.transaction_date)).strip()
+    desc = str(data.get("description", "")).strip() or f"{merchant} ({record.payment_method} Ref: {record.reference_id})"
+
+    if direction == "outgoing":
+        exp = Expense(
+            user_id=g.current_user.id,
+            amount=amount,
+            category=category,
+            description=desc,
+            transaction_date=tx_date,
+        )
+        db.session.add(exp)
+        db.session.flush()
+        linked_type = "expense"
+        linked_id = exp.id
+    else:
+        inc = Income(
+            user_id=g.current_user.id,
+            amount=amount,
+            category=category,
+            description=desc,
+            transaction_date=tx_date,
+        )
+        db.session.add(inc)
+        db.session.flush()
+        linked_type = "income"
+        linked_id = inc.id
+
+    record.status = "confirmed"
+    record.amount = amount
+    record.merchant_or_sender = merchant
+    record.suggested_category = category
+    record.direction = direction
+    record.transaction_date = tx_date
+    record.linked_record_type = linked_type
+    record.linked_record_id = linked_id
+    db.session.commit()
+
+    all_records = (
+        DetectedTransaction.query.filter_by(user_id=g.current_user.id)
+        .order_by(DetectedTransaction.transaction_date.desc(), DetectedTransaction.id.desc())
+        .all()
+    )
+    return jsonify({
+        "message": f"Transaction confirmed and saved to {linked_type} ledger.",
+        "linkedType": linked_type,
+        "linkedId": linked_id,
+        "transactions": [r.to_dict() for r in all_records],
+    })
+
+
+@app.route("/api/smart-detection/<int:det_id>/ignore", methods=["POST"])
+@require_auth
+def ignore_detected_transaction(det_id):
+    record = DetectedTransaction.query.filter_by(id=det_id, user_id=g.current_user.id).first()
+    if not record:
+        return jsonify({"error": "Detected transaction not found."}), 404
+    record.status = "ignored"
+    db.session.commit()
+
+    all_records = (
+        DetectedTransaction.query.filter_by(user_id=g.current_user.id)
+        .order_by(DetectedTransaction.transaction_date.desc(), DetectedTransaction.id.desc())
+        .all()
+    )
+    return jsonify({
+        "message": "Transaction ignored.",
+        "transactions": [r.to_dict() for r in all_records],
+    })
+
+
 if __name__ == "__main__":
     with app.app_context():
         db.create_all()
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, debug=True)
+

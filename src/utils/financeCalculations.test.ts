@@ -30,18 +30,18 @@ test('formatIndianDate formats YYYY-MM-DD into DD MMM YYYY', () => {
 
 test('computeFinancialTotals accurately derives income, expenses, balance, and savings', () => {
   const incomes: IncomeRecord[] = [
-    { id: 1, user_id: 1, amount: 65000, category: 'Salary', description: 'Monthly salary', transaction_date: '2026-11-01', created_at: '' },
-    { id: 2, user_id: 1, amount: 15000, category: 'Freelancing', description: 'UI design gig', transaction_date: '2026-11-12', created_at: '' },
-    { id: 3, user_id: 1, amount: 60000, category: 'Salary', description: 'Oct salary', transaction_date: '2026-10-01', created_at: '' },
+    { id: '1', user_id: 'u1', amount: 65000, category: 'Salary', description: 'Monthly salary', transaction_date: '2026-11-01', created_at: '' },
+    { id: '2', user_id: 'u1', amount: 15000, category: 'Freelancing', description: 'UI design gig', transaction_date: '2026-11-12', created_at: '' },
+    { id: '3', user_id: 'u1', amount: 60000, category: 'Salary', description: 'Oct salary', transaction_date: '2026-10-01', created_at: '' },
   ];
   const expenses: ExpenseRecord[] = [
-    { id: 1, user_id: 1, amount: 18000, category: 'Housing', description: 'Rent', transaction_date: '2026-11-03', created_at: '' },
-    { id: 2, user_id: 1, amount: 4500, category: 'Food', description: 'Groceries', transaction_date: '2026-11-10', created_at: '' },
-    { id: 3, user_id: 1, amount: 17500, category: 'Housing', description: 'Oct Rent', transaction_date: '2026-10-03', created_at: '' },
+    { id: '1', user_id: 'u1', amount: 18000, category: 'Housing', description: 'Rent', transaction_date: '2026-11-03', created_at: '' },
+    { id: '2', user_id: 'u1', amount: 4500, category: 'Food', description: 'Groceries', transaction_date: '2026-11-10', created_at: '' },
+    { id: '3', user_id: 'u1', amount: 17500, category: 'Housing', description: 'Oct Rent', transaction_date: '2026-10-03', created_at: '' },
   ];
   const goals: SavingsGoalRecord[] = [
-    { id: 1, user_id: 1, goal_name: 'Emergency fund', target_amount: 100000, current_amount: 45000, target_date: '2027-06-01', created_at: '' },
-    { id: 2, user_id: 1, goal_name: 'New laptop', target_amount: 75000, current_amount: 30000, target_date: '2027-03-01', created_at: '' },
+    { id: '1', user_id: 'u1', goal_name: 'Emergency fund', target_amount: 100000, current_amount: 45000, target_date: '2027-06-01', created_at: '' },
+    { id: '2', user_id: 'u1', goal_name: 'New laptop', target_amount: 75000, current_amount: 30000, target_date: '2027-03-01', created_at: '' },
   ];
 
   const totals = computeFinancialTotals(incomes, expenses, goals, 11, 2026);
@@ -55,15 +55,15 @@ test('computeFinancialTotals accurately derives income, expenses, balance, and s
 
 test('computeBudgetOverview calculates category utilization and warning/exceeded statuses', () => {
   const budgets: BudgetRecord[] = [
-    { id: 1, user_id: 1, category: 'Overall', allocated_amount: 20000, month: 11, year: 2026, created_at: '' },
-    { id: 2, user_id: 1, category: 'Food', allocated_amount: 5000, month: 11, year: 2026, created_at: '' },
-    { id: 3, user_id: 1, category: 'Transportation', allocated_amount: 2000, month: 11, year: 2026, created_at: '' },
-    { id: 4, user_id: 1, category: 'Shopping', allocated_amount: 3000, month: 11, year: 2026, created_at: '' },
+    { id: '1', user_id: 'u1', category: 'Overall', allocated_amount: 20000, month: 11, year: 2026, created_at: '' },
+    { id: '2', user_id: 'u1', category: 'Food', allocated_amount: 5000, month: 11, year: 2026, created_at: '' },
+    { id: '3', user_id: 'u1', category: 'Transportation', allocated_amount: 2000, month: 11, year: 2026, created_at: '' },
+    { id: '4', user_id: 'u1', category: 'Shopping', allocated_amount: 3000, month: 11, year: 2026, created_at: '' },
   ];
   const expenses: ExpenseRecord[] = [
-    { id: 1, user_id: 1, amount: 2500, category: 'Food', description: 'Vegetables & ration', transaction_date: '2026-11-05', created_at: '' },
-    { id: 2, user_id: 1, amount: 1700, category: 'Transportation', description: 'Metro card & auto', transaction_date: '2026-11-14', created_at: '' },
-    { id: 3, user_id: 1, amount: 3600, category: 'Shopping', description: 'Festive clothes', transaction_date: '2026-11-18', created_at: '' },
+    { id: '1', user_id: 'u1', amount: 2500, category: 'Food', description: 'Vegetables & ration', transaction_date: '2026-11-05', created_at: '' },
+    { id: '2', user_id: 'u1', amount: 1700, category: 'Transportation', description: 'Metro card & auto', transaction_date: '2026-11-14', created_at: '' },
+    { id: '3', user_id: 'u1', amount: 3600, category: 'Shopping', description: 'Festive clothes', transaction_date: '2026-11-18', created_at: '' },
   ];
 
   const overview = computeBudgetOverview(budgets, expenses, 11, 2026);
@@ -90,18 +90,18 @@ test('computeBudgetOverview calculates category utilization and warning/exceeded
 
 test('generateDataDrivenInsights detects budget warnings, goal proximity, and month-over-month rises', () => {
   const incomes: IncomeRecord[] = [
-    { id: 1, user_id: 1, amount: 50000, category: 'Salary', description: 'Nov Salary', transaction_date: '2026-11-01', created_at: '' },
+    { id: '1', user_id: 'u1', amount: 50000, category: 'Salary', description: 'Nov Salary', transaction_date: '2026-11-01', created_at: '' },
   ];
   const expenses: ExpenseRecord[] = [
-    { id: 1, user_id: 1, amount: 4000, category: 'Food', description: 'Oct Food', transaction_date: '2026-10-10', created_at: '' },
-    { id: 2, user_id: 1, amount: 5500, category: 'Food', description: 'Nov Food', transaction_date: '2026-11-10', created_at: '' },
-    { id: 3, user_id: 1, amount: 1650, category: 'Transportation', description: 'Metro & fuel', transaction_date: '2026-11-12', created_at: '' },
+    { id: '1', user_id: 'u1', amount: 4000, category: 'Food', description: 'Oct Food', transaction_date: '2026-10-10', created_at: '' },
+    { id: '2', user_id: 'u1', amount: 5500, category: 'Food', description: 'Nov Food', transaction_date: '2026-11-10', created_at: '' },
+    { id: '3', user_id: 'u1', amount: 1650, category: 'Transportation', description: 'Metro & fuel', transaction_date: '2026-11-12', created_at: '' },
   ];
   const budgets: BudgetRecord[] = [
-    { id: 1, user_id: 1, category: 'Transportation', allocated_amount: 2000, month: 11, year: 2026, created_at: '' },
+    { id: '1', user_id: 'u1', category: 'Transportation', allocated_amount: 2000, month: 11, year: 2026, created_at: '' },
   ];
   const goals: SavingsGoalRecord[] = [
-    { id: 1, user_id: 1, goal_name: 'New laptop', target_amount: 60000, current_amount: 48000, target_date: '2027-02-01', created_at: '' },
+    { id: '1', user_id: 'u1', goal_name: 'New laptop', target_amount: 60000, current_amount: 48000, target_date: '2027-02-01', created_at: '' },
   ];
 
   const insights = generateDataDrivenInsights(incomes, expenses, budgets, goals, 11, 2026);
@@ -112,10 +112,10 @@ test('generateDataDrivenInsights detects budget warnings, goal proximity, and mo
 
 test('computeExpensePeriodSummaries computes daily, weekly, monthly, and yearly expense totals', () => {
   const expenses: ExpenseRecord[] = [
-    { id: 1, user_id: 1, amount: 450, category: 'Food', description: 'Today lunch', transaction_date: '2026-11-25', created_at: '' },
-    { id: 2, user_id: 1, amount: 1200, category: 'Transportation', description: '3 days ago', transaction_date: '2026-11-22', created_at: '' },
-    { id: 3, user_id: 1, amount: 3000, category: 'Shopping', description: 'Earlier in Nov', transaction_date: '2026-11-04', created_at: '' },
-    { id: 4, user_id: 1, amount: 8000, category: 'Education', description: 'Earlier in 2026', transaction_date: '2026-04-15', created_at: '' },
+    { id: '1', user_id: 'u1', amount: 450, category: 'Food', description: 'Today lunch', transaction_date: '2026-11-25', created_at: '' },
+    { id: '2', user_id: 'u1', amount: 1200, category: 'Transportation', description: '3 days ago', transaction_date: '2026-11-22', created_at: '' },
+    { id: '3', user_id: 'u1', amount: 3000, category: 'Shopping', description: 'Earlier in Nov', transaction_date: '2026-11-04', created_at: '' },
+    { id: '4', user_id: 'u1', amount: 8000, category: 'Education', description: 'Earlier in 2026', transaction_date: '2026-04-15', created_at: '' },
   ];
 
   const summary = computeExpensePeriodSummaries(expenses, '2026-11-25');

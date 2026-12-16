@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
   Compass,
@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   LogOut,
   PiggyBank,
+  Smartphone,
   Target,
   TrendingDown,
   TrendingUp,
@@ -18,17 +19,28 @@ import {
   X,
 } from 'lucide-react';
 import {
+  AutoPostedRecurringSummaryItem,
   BudgetRecord,
   DashboardSummary,
+  DetectedTransactionRecord,
   ExpenseRecord,
   GovernmentSchemeRecord,
   IncomeRecord,
   NavigationSection,
+  RecurringRuleRecord,
   SavingsGoalRecord,
+  SmartDetectionSettings,
   UserProfile,
 } from './types/finance';
-import { fomoApi, getStoredToken, setStoredToken } from './utils/api';
-import { LandingPage } from './components/LandingPage';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from './firebase';
+import { fomoApi } from './utils/api';
+import {
+  computeUpcomingRecurringReminders,
+  getBrowserNotificationPermission,
+  requestBrowserNotificationPermission,
+  triggerRecurringBrowserNotifications,
+} from './utils/recurringScheduler';
 import { AuthScreen } from './components/AuthScreen';
 import { DashboardView } from './components/DashboardView';
 import { IncomeView } from './components/IncomeView';
@@ -38,6 +50,7 @@ import { SavingsGoalsView } from './components/SavingsGoalsView';
 import { GovernmentSchemesView } from './components/GovernmentSchemesView';
 import { FinancialInsightsView } from './components/FinancialInsightsView';
 import { ProfileSettingsView } from './components/ProfileSettingsView';
+import { SmartDetectionView } from './components/SmartDetectionView';
 import { AvatarBadge } from './components/LifestyleArtwork';
 
 const NAV_ITEMS: {
@@ -46,6 +59,7 @@ const NAV_ITEMS: {
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
   { id: 'overview', label: 'Overview', icon: Home },
+  { id: 'smart-detection', label: 'Smart Detection', icon: Smartphone },
   { id: 'income', label: 'Income', icon: TrendingUp },
   { id: 'expenses', label: 'Expenses', icon: TrendingDown },
   { id: 'budgets', label: 'Budget Planner', icon: Target },
@@ -57,18 +71,31 @@ const NAV_ITEMS: {
 
 export default function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [authView, setAuthView] = useState<'landing' | 'login' | 'register'>('landing');
   const [activeSection, setActiveSection] = useState<NavigationSection>('overview');
   const [isInitializing, setIsInitializing] = useState(true);
-  const [isLoadingDemo, setIsLoadingDemo] = useState(false);
 
-  // App data stores fetched from REST API
+  // App data stores fetched from Cloud Firestore
   const [dashboard, setDashboard] = useState<DashboardSummary | null>(null);
   const [incomes, setIncomes] = useState<IncomeRecord[]>([]);
   const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
   const [budgets, setBudgets] = useState<BudgetRecord[]>([]);
   const [goals, setGoals] = useState<SavingsGoalRecord[]>([]);
   const [schemes, setSchemes] = useState<GovernmentSchemeRecord[]>([]);
+  const [smartSettings, setSmartSettings] = useState<SmartDetectionSettings>({
+    enabled: true,
+    sms_permission_granted: true,
+    notification_listener_granted: true,
+    auto_ignore_otps: true,
+    on_device_only_mode: true,
+  });
+  const [detectedTransactions, setDetectedTransactions] = useState<DetectedTransactionRecord[]>(
+    []
+  );
+  const [recurringRules, setRecurringRules] = useState<RecurringRuleRecord[]>([]);
+  const [autoPostedSummary, setAutoPostedSummary] = useState<AutoPostedRecurringSummaryItem[]>([]);
+  const [browserNotifPermission, setBrowserNotifPermission] = useState<
+    NotificationPermission | 'unsupported'
+  >(() => getBrowserNotificationPermission());
 
   // Quick add modal triggers from Overview Dashboard
   const [quickOpenIncomeModal, setQuickOpenIncomeModal] = useState(false);
@@ -77,93 +104,95 @@ export default function App() {
   // Mobile "More Sections" sheet drawer
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const loadAllUserData = useCallback(async () => {
+  const recurringReminders = useMemo(
+    () => computeUpcomingRecurringReminders(recurringRules),
+    [recurringRules]
+  );
+
+  const loadAllUserData = useCallback(async (explicitUid?: string) => {
+    const uid = explicitUid || auth.currentUser?.uid;
+    if (!uid) return;
     try {
-      const [dashRes, incRes, expRes, budRes, goalRes, schRes] = await Promise.all([
-        fomoApi.getDashboard(),
-        fomoApi.getIncome(),
-        fomoApi.getExpenses(),
-        fomoApi.getBudgets(),
-        fomoApi.getGoals(),
-        fomoApi.getSchemes(),
-      ]);
-      setDashboard(dashRes);
-      setIncomes(incRes.income);
-      setExpenses(expRes.expenses);
-      setBudgets(budRes.budgets);
-      setGoals(goalRes.goals);
-      setSchemes(schRes.schemes);
+      const data = await fomoApi.loadAllUserData(uid);
+      setDashboard(data.dashboard);
+      setIncomes(data.incomes);
+      setExpenses(data.expenses);
+      setBudgets(data.budgets);
+      setGoals(data.goals);
+      setSchemes(data.schemes);
+      setSmartSettings(data.smartSettings);
+      setDetectedTransactions(data.detectedTransactions);
+      setRecurringRules(data.recurringRules);
+      if (data.autoPostedSummary.length > 0) {
+        setAutoPostedSummary((prev) => [...data.autoPostedSummary, ...prev]);
+      }
     } catch (err) {
       console.error('Error loading user financial data:', err);
     }
   }, []);
 
   useEffect(() => {
-    const initSession = async () => {
-      const params = new URLSearchParams(window.location.search);
-      const autostart = params.get('autostart') === '1';
-      const existingToken = getStoredToken();
+    if (!user || recurringReminders.length === 0) return;
+    triggerRecurringBrowserNotifications(
+      recurringReminders,
+      user.notification_preferences?.recurring_reminders !== false
+    );
+  }, [user, recurringReminders, browserNotifPermission]);
 
-      if (existingToken) {
+  const handleEnableBrowserNotifications = useCallback(async () => {
+    const permission = await requestBrowserNotificationPermission();
+    setBrowserNotifPermission(permission);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (!active) return;
+      if (firebaseUser) {
         try {
-          const meRes = await fomoApi.getMe();
-          setUser(meRes.user);
-          await loadAllUserData();
-          setIsInitializing(false);
-          return;
-        } catch {
-          setStoredToken(null);
+          const { profile, smartSettings: loadedSmart } =
+            await fomoApi.ensureUserProfile(firebaseUser);
+          if (!active) return;
+          setUser(profile);
+          setSmartSettings(loadedSmart);
+          await loadAllUserData(firebaseUser.uid);
+        } catch (err) {
+          console.error('Failed to hydrate authenticated user workspace:', err);
+        } finally {
+          if (active) setIsInitializing(false);
         }
+      } else {
+        setUser(null);
+        setDashboard(null);
+        setIncomes([]);
+        setExpenses([]);
+        setBudgets([]);
+        setGoals([]);
+        setDetectedTransactions([]);
+        setRecurringRules([]);
+        setAutoPostedSummary([]);
+        setActiveSection('overview');
+        setIsInitializing(false);
       }
+    });
 
-      if (autostart) {
-        try {
-          const demoRes = await fomoApi.loginDemo();
-          setStoredToken(demoRes.token);
-          setUser(demoRes.user);
-          await loadAllUserData();
-        } catch (e) {
-          console.error('Autostart demo failed:', e);
-        }
-      }
-
-      setIsInitializing(false);
+    return () => {
+      active = false;
+      unsubscribe();
     };
-
-    initSession();
   }, [loadAllUserData]);
-
-  const handleStartDemo = async () => {
-    setIsLoadingDemo(true);
-    try {
-      const demoRes = await fomoApi.loginDemo();
-      setStoredToken(demoRes.token);
-      setUser(demoRes.user);
-      await loadAllUserData();
-      setActiveSection('overview');
-    } catch (err) {
-      console.error('Failed to start demo:', err);
-    } finally {
-      setIsLoadingDemo(false);
-    }
-  };
-
-  const handleAuthSuccess = async (loggedInUser: UserProfile) => {
-    setUser(loggedInUser);
-    await loadAllUserData();
-    setActiveSection('overview');
-  };
 
   const handleLogout = async () => {
     try {
       await fomoApi.logout();
     } catch {
-      // ignore logout network errors
+      // ignore sign-out errors
     }
-    setStoredToken(null);
     setUser(null);
     setDashboard(null);
-    setAuthView('landing');
+    setRecurringRules([]);
+    setAutoPostedSummary([]);
+    setIsMobileMenuOpen(false);
   };
 
   if (isInitializing) {
@@ -180,23 +209,7 @@ export default function App() {
   }
 
   if (!user) {
-    if (authView === 'login' || authView === 'register') {
-      return (
-        <AuthScreen
-          initialMode={authView}
-          onSuccess={handleAuthSuccess}
-          onBackToLanding={() => setAuthView('landing')}
-        />
-      );
-    }
-
-    return (
-      <LandingPage
-        onOpenAuth={(mode) => setAuthView(mode)}
-        onStartDemo={handleStartDemo}
-        isLoadingDemo={isLoadingDemo}
-      />
-    );
+    return <AuthScreen />;
   }
 
   return (
@@ -216,24 +229,41 @@ export default function App() {
             <span className="text-[11px] font-mono-num text-[#EADBC8]/70">₹ INR</span>
           </div>
 
-          {/* 8 Primary Navigation Links */}
+          {/* Primary Navigation Links */}
           <nav aria-label="Main Navigation" className="space-y-1.5">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const isActive = activeSection === item.id;
+              const pendingCount =
+                item.id === 'smart-detection'
+                  ? detectedTransactions.filter((t) => t.status === 'pending').length
+                  : 0;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setActiveSection(item.id)}
-                  className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-xs font-display font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-display font-bold transition-all cursor-pointer whitespace-nowrap ${
                     isActive
                       ? 'bg-[#B85C38] text-[#FAF5EE] shadow-md'
                       : 'text-[#EADBC8]/80 hover:bg-[#FAF5EE]/10 hover:text-[#FAF5EE]'
                   }`}
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span>{item.label}</span>
+                  <span className="flex items-center gap-3.5">
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </span>
+                  {pendingCount > 0 && (
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-mono-num font-bold ${
+                        isActive
+                          ? 'bg-[#292725] text-[#FAF5EE]'
+                          : 'bg-[#B85C38] text-[#FAF5EE]'
+                      }`}
+                    >
+                      {pendingCount}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -266,11 +296,11 @@ export default function App() {
       {/* Main Content Workspace */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Compact Mobile Top Header (under 56px height) */}
-        <header className="lg:hidden sticky top-0 z-30 bg-[#F5EBDD]/95 backdrop-blur-md border-b border-[#292725]/10 px-4 h-13 flex items-center justify-between">
+        <header className="lg:hidden sticky top-0 z-30 bg-[#F5EBDD]/95 backdrop-blur-md border-b border-[#292725]/10 px-4 h-13 flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={() => setActiveSection('overview')}
-            className="text-xl font-display font-extrabold tracking-tight text-[#292725]"
+            className="text-xl font-display font-extrabold tracking-tight text-[#292725] shrink-0"
           >
             FOMO<span className="text-[#B85C38]">.</span>
           </button>
@@ -278,15 +308,6 @@ export default function App() {
           <span className="text-xs font-display font-bold text-[#292725] truncate">
             {NAV_ITEMS.find((i) => i.id === activeSection)?.label}
           </span>
-
-          <button
-            type="button"
-            onClick={() => setIsMobileMenuOpen(true)}
-            aria-label="Open all sections menu"
-            className="px-3 py-1.5 rounded-full bg-[#292725] text-[#F5EBDD] text-xs font-semibold"
-          >
-            Menu
-          </button>
         </header>
 
         <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 lg:pb-12">
@@ -294,6 +315,28 @@ export default function App() {
             <DashboardView
               user={user}
               dashboard={dashboard}
+              pendingDetections={detectedTransactions.filter((t) => t.status === 'pending')}
+              onQuickConfirmDetection={async (tx) => {
+                await fomoApi.confirmDetectedTransaction(tx.id);
+                await loadAllUserData();
+              }}
+              recurringReminders={recurringReminders}
+              autoPostedSummary={autoPostedSummary}
+              onDismissAutoPostedSummary={() => setAutoPostedSummary([])}
+              onConfirmRecurringReminder={async (ruleId, dueDate, overrideAmount) => {
+                await fomoApi.confirmPendingRecurringOccurrence(ruleId, dueDate, overrideAmount);
+                await loadAllUserData();
+              }}
+              onSkipRecurringReminder={async (ruleId, dueDate) => {
+                await fomoApi.skipPendingRecurringOccurrence(ruleId, dueDate);
+                await loadAllUserData();
+              }}
+              onLogEarlyRecurring={async (ruleId) => {
+                await fomoApi.logEarlyRecurringOccurrence(ruleId);
+                await loadAllUserData();
+              }}
+              browserNotifPermission={browserNotifPermission}
+              onEnableBrowserNotifications={handleEnableBrowserNotifications}
               onNavigate={(sec) => setActiveSection(sec)}
               onQuickAddIncome={() => {
                 setQuickOpenIncomeModal(true);
@@ -306,9 +349,19 @@ export default function App() {
             />
           )}
 
+          {activeSection === 'smart-detection' && (
+            <SmartDetectionView
+              settings={smartSettings}
+              transactions={detectedTransactions}
+              onRefresh={loadAllUserData}
+              onNavigate={(sec) => setActiveSection(sec)}
+            />
+          )}
+
           {activeSection === 'income' && (
             <IncomeView
               incomes={incomes}
+              recurringRules={recurringRules.filter((r) => r.type === 'income')}
               onRefresh={loadAllUserData}
               initialOpenModal={quickOpenIncomeModal}
               onModalClosed={() => setQuickOpenIncomeModal(false)}
@@ -318,6 +371,7 @@ export default function App() {
           {activeSection === 'expenses' && (
             <ExpenseView
               expenses={expenses}
+              recurringRules={recurringRules.filter((r) => r.type === 'expense')}
               onRefresh={loadAllUserData}
               initialOpenModal={quickOpenExpenseModal}
               onModalClosed={() => setQuickOpenExpenseModal(false)}
@@ -341,8 +395,19 @@ export default function App() {
               schemes={schemes}
               user={user}
               monthlyIncome={dashboard?.totals.monthlyIncome || 0}
+              totalIncome={dashboard?.totals.totalIncome || 0}
               monthlyExpenses={dashboard?.totals.monthlyExpenses || 0}
               totalSavings={dashboard?.totals.totalSavings || 0}
+              topExpenseCategories={(dashboard?.categoryExpenseBreakdown || [])
+                .slice(0, 4)
+                .map((c) => `${c.category} (₹${c.amount.toLocaleString('en-IN')})`)
+                .join(', ')}
+              activeGoalsSummary={(dashboard?.activeGoals || [])
+                .map(
+                  (g) =>
+                    `${g.goal_name} (Saved ₹${g.current_amount.toLocaleString('en-IN')} of ₹${g.target_amount.toLocaleString('en-IN')})`
+                )
+                .join('; ')}
             />
           )}
 
@@ -358,6 +423,8 @@ export default function App() {
               user={user}
               onUserUpdated={(updated) => setUser(updated)}
               onLogout={handleLogout}
+              browserNotifPermission={browserNotifPermission}
+              onEnableBrowserNotifications={handleEnableBrowserNotifications}
             />
           )}
         </main>
@@ -425,7 +492,7 @@ export default function App() {
           onClick={() => setIsMobileMenuOpen(true)}
           aria-label="All Sections"
           className={`w-11 h-11 rounded-full flex items-center justify-center transition-all cursor-pointer ${
-            ['income', 'goals', 'schemes', 'profile'].includes(activeSection)
+            ['smart-detection', 'income', 'goals', 'schemes', 'profile'].includes(activeSection)
               ? 'bg-[#B85C38] text-[#FAF5EE] shadow-md'
               : 'text-[#F5EBDD]/80 hover:text-[#FAF5EE]'
           }`}

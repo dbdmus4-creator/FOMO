@@ -1,0 +1,494 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account, household profile preferences, and smart transaction detection configuration.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth user ID matching the document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Display name of the user."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Verified Google account email address."
+        },
+        "profile_picture": {
+          "type": "string",
+          "enum": ["avatar-orange", "avatar-black", "avatar-green", "avatar-gold"],
+          "maxLength": 32,
+          "description": "Selected FOMO avatar theme identifier."
+        },
+        "preferred_currency": {
+          "type": "string",
+          "enum": ["INR"],
+          "maxLength": 8,
+          "description": "Preferred currency code."
+        },
+        "occupation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "User occupation or household role."
+        },
+        "family_size": {
+          "type": "number",
+          "description": "Number of members in the household (1 to 20)."
+        },
+        "notification_preferences": {
+          "type": "object",
+          "description": "Boolean flags for budget alerts, goal reminders, scheme updates, monthly summaries, and recurring reminders."
+        },
+        "smart_detection_settings": {
+          "type": "object",
+          "description": "Privacy and Android companion detection toggles."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "email",
+        "profile_picture",
+        "preferred_currency",
+        "occupation",
+        "family_size",
+        "notification_preferences",
+        "smart_detection_settings",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "IncomeRecord": {
+      "title": "IncomeRecord",
+      "description": "An income entry recorded by the user in INR.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "amount": {
+          "type": "number",
+          "description": "Positive income amount in INR."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "transaction_date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "recurring_rule_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "amount", "category", "description", "transaction_date", "createdAt", "updatedAt"]
+    },
+    "ExpenseRecord": {
+      "title": "ExpenseRecord",
+      "description": "An expense entry recorded by the user in INR.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "amount": {
+          "type": "number",
+          "description": "Positive expense amount in INR."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "transaction_date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "recurring_rule_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "amount", "category", "description", "transaction_date", "createdAt", "updatedAt"]
+    },
+    "BudgetRecord": {
+      "title": "BudgetRecord",
+      "description": "A monthly overall or category spending budget in INR.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "allocated_amount": {
+          "type": "number",
+          "description": "Positive monthly budget allocation in INR."
+        },
+        "month": {
+          "type": "number",
+          "description": "Month number from 1 to 12."
+        },
+        "year": {
+          "type": "number",
+          "description": "Four-digit calendar year."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "category", "allocated_amount", "month", "year", "createdAt", "updatedAt"]
+    },
+    "SavingsGoalRecord": {
+      "title": "SavingsGoalRecord",
+      "description": "A target-date household or personal savings goal.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "goal_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "target_amount": {
+          "type": "number",
+          "description": "Positive target savings amount in INR."
+        },
+        "current_amount": {
+          "type": "number",
+          "description": "Non-negative amount saved so far in INR."
+        },
+        "target_date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "goal_name", "target_amount", "current_amount", "target_date", "createdAt", "updatedAt"]
+    },
+    "DetectedTransactionRecord": {
+      "title": "DetectedTransactionRecord",
+      "description": "A parsed transaction candidate from FOMO Smart Transaction Detection.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["outgoing", "incoming", "refund"],
+          "maxLength": 16
+        },
+        "amount": {
+          "type": "number"
+        },
+        "merchant_or_sender": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "suggested_category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "payment_method": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "reference_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "transaction_datetime": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 30
+        },
+        "transaction_date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "source_app": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "sanitized_snippet": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "ignored"],
+          "maxLength": 16
+        },
+        "linked_record_type": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "linked_record_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "direction",
+        "amount",
+        "merchant_or_sender",
+        "suggested_category",
+        "payment_method",
+        "reference_id",
+        "transaction_datetime",
+        "transaction_date",
+        "source_app",
+        "sanitized_snippet",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RecurringRuleRecord": {
+      "title": "RecurringRuleRecord",
+      "description": "A scheduled recurring income or expense rule with automatic posting or confirmation queue and reminder settings.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["income", "expense"],
+          "maxLength": 16
+        },
+        "amount": {
+          "type": "number",
+          "description": "Positive recurring amount in INR."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "frequency": {
+          "type": "string",
+          "enum": ["daily", "weekly", "biweekly", "monthly", "quarterly", "yearly"],
+          "maxLength": 16
+        },
+        "start_date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "end_date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "day_of_month": {
+          "type": "number",
+          "description": "Anchor calendar day (1 to 31) used for monthly, quarterly, and yearly clamping."
+        },
+        "execution_mode": {
+          "type": "string",
+          "enum": ["auto", "confirm"],
+          "maxLength": 16
+        },
+        "reminder_days_before": {
+          "type": "number",
+          "enum": [0, 1, 3, 7]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "paused", "completed"],
+          "maxLength": 16
+        },
+        "next_due_date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "last_posted_date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "pending_due_dates": {
+          "type": "array",
+          "description": "Bounded list (up to 12) of YYYY-MM-DD dates awaiting user confirmation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "type",
+        "amount",
+        "category",
+        "description",
+        "frequency",
+        "start_date",
+        "end_date",
+        "day_of_month",
+        "execution_mode",
+        "reminder_days_before",
+        "status",
+        "next_due_date",
+        "last_posted_date",
+        "pending_due_dates",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile, household metadata, and smart detection settings scoped strictly to the owner."
+    },
+    "/users/{userId}/incomes/{incomeId}": {
+      "schema": { "$ref": "#/entities/IncomeRecord" },
+      "description": "User-owned income transactions."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseRecord" },
+      "description": "User-owned expense transactions."
+    },
+    "/users/{userId}/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/BudgetRecord" },
+      "description": "User-owned monthly budget allocations."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/SavingsGoalRecord" },
+      "description": "User-owned savings goals."
+    },
+    "/users/{userId}/detected_transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/DetectedTransactionRecord" },
+      "description": "User-owned smart transaction detection queue and history."
+    },
+    "/users/{userId}/recurring_rules/{ruleId}": {
+      "schema": { "$ref": "#/entities/RecurringRuleRecord" },
+      "description": "User-owned recurring income and expense schedules."
+    }
+  }
+}

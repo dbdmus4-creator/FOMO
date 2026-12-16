@@ -18,7 +18,7 @@ export function isOtpOrSensitiveMessage(rawMessage: string): {
   }
 
   const otpPatterns = [
-    /\b(?:otp|one[\s-]*time[\s-]*password|verification[\s-]*code|auth[\s-]*code|security[\s-]*code|mpin|upipin|atm[\s-]*pin|cvv)\b/i,
+    /\b(?:otp|one[\s-]*time[\s-]*password|verification[\s-]*code|auth[\s-]*code|security[\s-]*code|mpin|upi[\s-]*pin|atm[\s-]*pin|cvv)\b/i,
     /\bdo\s+not\s+share\s+(?:this\s+)?(?:otp|code|pin|password)\b/i,
     /\b\d{4,8}\s+is\s+your\s+(?:otp|verification|login|secret)/i,
   ];
@@ -320,45 +320,3 @@ export function isDuplicateDetectedTransaction(
     );
   });
 }
-
-/**
- * Sample Indian Bank SMS & UPI Notification Presets for realistic demonstration
- * (includes outgoing UPI, incoming salary/freelance, refund, and a blocked OTP message to test privacy guards)
- */
-export const DEMO_ANDROID_NOTIFICATION_PRESETS = [
-  {
-    id: 'upi-zomato',
-    label: 'Outgoing UPI · Zomato Food Order (₹485)',
-    source_app: 'Google Pay Notification (Android Demo)',
-    raw_message:
-      'Rs. 485.00 debited from A/c XX4821 on 01-12-26 to Zomato Foods via UPI. UPI Ref No 633518294012.',
-  },
-  {
-    id: 'upi-metro',
-    label: 'Outgoing UPI · Namma Metro Recharge (₹600)',
-    source_app: 'HDFC Bank SMS (Android Demo)',
-    raw_message:
-      'INR 600.00 paid to BMRCL Namma Metro via UPI from A/c XX4821. Ref 633599104518.',
-  },
-  {
-    id: 'incoming-freelance',
-    label: 'Incoming IMPS · Client Design Milestone (₹12,500)',
-    source_app: 'SBI Bank SMS (Android Demo)',
-    raw_message:
-      'Your A/c XX4821 is credited with Rs. 12,500.00 on 01-12-26 from Studio Lotus Client Consulting via IMPS Ref 633577231904.',
-  },
-  {
-    id: 'refund-amazon',
-    label: 'Incoming Refund · Amazon Order Reversal (₹1,299)',
-    source_app: 'ICICI Bank SMS (Android Demo)',
-    raw_message:
-      'Refund of Rs. 1,299.00 credited to A/c XX4821 from Amazon Pay India. UTR 633544019283.',
-  },
-  {
-    id: 'privacy-otp-test',
-    label: 'Privacy Guard Test · Bank OTP Message (Auto-Blocked)',
-    source_app: 'Axis Bank SMS (Android Demo)',
-    raw_message:
-      '748291 is your OTP for transaction of Rs. 4,500.00 at Flipkart. Do not share this OTP with anyone.',
-  },
-];

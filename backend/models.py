@@ -179,3 +179,67 @@ class GovernmentScheme(db.Model):
             "last_verified": self.last_verified,
             "is_placeholder": bool(self.is_placeholder),
         }
+
+
+class SmartDetectionSetting(db.Model):
+    __tablename__ = "smart_detection_settings"
+
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    enabled = db.Column(db.Boolean, default=True)
+    sms_permission_granted = db.Column(db.Boolean, default=True)
+    notification_permission_granted = db.Column(db.Boolean, default=True)
+    on_device_only = db.Column(db.Boolean, default=True)
+    auto_block_otp = db.Column(db.Boolean, default=True)
+    updated_at = db.Column(db.String(40), default=lambda: datetime.utcnow().isoformat())
+
+    def to_dict(self):
+        return {
+            "enabled": bool(self.enabled),
+            "sms_permission_granted": bool(self.sms_permission_granted),
+            "notification_permission_granted": bool(self.notification_permission_granted),
+            "on_device_only": bool(self.on_device_only),
+            "auto_block_otp": bool(self.auto_block_otp),
+            "updated_at": self.updated_at,
+        }
+
+
+class DetectedTransaction(db.Model):
+    __tablename__ = "detected_transactions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    direction = db.Column(db.String(30), nullable=False)  # outgoing | incoming | refund
+    amount = db.Column(db.Float, nullable=False)
+    merchant_or_sender = db.Column(db.String(160), nullable=False)
+    transaction_date = db.Column(db.String(20), nullable=False)
+    transaction_time = db.Column(db.String(20), nullable=False)
+    payment_method = db.Column(db.String(50), nullable=False)
+    reference_id = db.Column(db.String(80), nullable=False)
+    suggested_category = db.Column(db.String(80), nullable=False)
+    source_app = db.Column(db.String(120), nullable=False)
+    raw_preview = db.Column(db.Text, nullable=False)
+    status = db.Column(db.String(30), nullable=False, default="pending")  # pending | confirmed | ignored
+    linked_record_type = db.Column(db.String(20), nullable=True)  # income | expense
+    linked_record_id = db.Column(db.Integer, nullable=True)
+    created_at = db.Column(db.String(40), default=lambda: datetime.utcnow().isoformat())
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "direction": self.direction,
+            "amount": self.amount,
+            "merchant_or_sender": self.merchant_or_sender,
+            "transaction_date": self.transaction_date,
+            "transaction_time": self.transaction_time,
+            "payment_method": self.payment_method,
+            "reference_id": self.reference_id,
+            "suggested_category": self.suggested_category,
+            "source_app": self.source_app,
+            "raw_preview": self.raw_preview,
+            "status": self.status,
+            "linked_record_type": self.linked_record_type,
+            "linked_record_id": self.linked_record_id,
+            "created_at": self.created_at,
+        }
+

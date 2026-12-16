@@ -4,12 +4,20 @@ import {
   Edit3,
   Filter,
   Plus,
+  Repeat,
   Search,
   Trash2,
   TrendingUp,
   X,
 } from 'lucide-react';
-import { INCOME_CATEGORIES, IncomeRecord } from '../types/finance';
+import {
+  INCOME_CATEGORIES,
+  IncomeRecord,
+  RecurringExecutionMode,
+  RecurringFrequency,
+  RecurringReminderLeadDays,
+  RecurringRuleRecord,
+} from '../types/finance';
 import { fomoApi } from '../utils/api';
 import {
   computeCategoryBreakdown,
@@ -17,9 +25,15 @@ import {
   formatIndianDate,
   getYearMonth,
 } from '../utils/financeCalculations';
+import { getLocalTodayIso } from '../utils/recurringScheduler';
+import {
+  RecurringFormFields,
+  RecurringSchedulesPanel,
+} from './RecurringSchedulesSection';
 
 interface IncomeViewProps {
   incomes: IncomeRecord[];
+  recurringRules: RecurringRuleRecord[];
   onRefresh: () => Promise<void>;
   initialOpenModal?: boolean;
   onModalClosed?: () => void;
@@ -27,11 +41,12 @@ interface IncomeViewProps {
 
 export const IncomeView: React.FC<IncomeViewProps> = ({
   incomes,
+  recurringRules,
   onRefresh,
   initialOpenModal = false,
   onModalClosed,
 }) => {
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = getLocalTodayIso();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedMonthFilter, setSelectedMonthFilter] = useState<string>('All');
@@ -42,6 +57,18 @@ export const IncomeView: React.FC<IncomeViewProps> = ({
   const [category, setCategory] = useState<string>(INCOME_CATEGORIES[0]);
   const [description, setDescription] = useState('');
   const [transactionDate, setTransactionDate] = useState(todayIso);
+  const [isRecurring, setIsRecurring] = useState(false);
+  const [recurringState, setRecurringState] = useState<{
+    frequency: RecurringFrequency;
+    executionMode: RecurringExecutionMode;
+    reminderDaysBefore: RecurringReminderLeadDays;
+    endDate: string;
+  }>({
+    frequency: 'monthly',
+    executionMode: 'auto',
+    reminderDaysBefore: 3,
+    endDate: '',
+  });
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -51,6 +78,13 @@ export const IncomeView: React.FC<IncomeViewProps> = ({
     setCategory(INCOME_CATEGORIES[0]);
     setDescription('');
     setTransactionDate(todayIso);
+    setIsRecurring(false);
+    setRecurringState({
+      frequency: 'monthly',
+      executionMode: 'auto',
+      reminderDaysBefore: 3,
+      endDate: '',
+    });
     setFormError(null);
     setIsModalOpen(true);
   };
@@ -61,6 +95,7 @@ export const IncomeView: React.FC<IncomeViewProps> = ({
     setCategory(rec.category);
     setDescription(rec.description);
     setTransactionDate(rec.transaction_date);
+    setIsRecurring(false);
     setFormError(null);
     setIsModalOpen(true);
   };
@@ -68,6 +103,7 @@ export const IncomeView: React.FC<IncomeViewProps> = ({
   const closeModal = () => {
     setIsModalOpen(false);
     setEditingRecord(null);
+    setIsRecurring(false);
     setFormError(null);
     if (onModalClosed) onModalClosed();
   };
@@ -89,6 +125,10 @@ export const IncomeView: React.FC<IncomeViewProps> = ({
       setFormError('Please select a transaction date.');
       return;
     }
+    if (!editingRecord && isRecurring && recurringState.endDate && recurringState.endDate < transactionDate) {
+      setFormError('Recurring end date cannot be earlier than the start date.');
+      return;
+    }
 
     setIsSubmitting(true);
     try {
@@ -98,6 +138,19 @@ export const IncomeView: React.FC<IncomeViewProps> = ({
           category,
           description: description.trim(),
           transaction_date: transactionDate,
+        });
+      } else if (isRecurring) {
+        await fomoApi.addRecurringRule({
+          type: 'income',
+          amount: numAmount,
+          category,
+          description: description.trim(),
+          frequency: recurringState.frequency,
+          start_date: transactionDate,
+          end_date: recurringState.endDate || null,
+          execution_mode: recurringState.executionMode,
+          reminder_days_before: recurringState.reminderDaysBefore,
+          logFirstIfDueNow: true,
         });
       } else {
         await fomoApi.addIncome({
@@ -116,7 +169,7 @@ export const IncomeView: React.FC<IncomeViewProps> = ({
     }
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     try {
       await fomoApi.deleteIncome(id);
       await onRefresh();
@@ -332,6 +385,7 @@ export const IncomeView: React.FC<IncomeViewProps> = ({
                   </p>
                   <p className="text-xs text-[#78716A]">
                     {rec.category} · {formatIndianDate(rec.transaction_date)}
+                    {rec.recurring_rule_id ? ' · Scheduled' : ''}
                   </p>
                 </div>
 
@@ -381,15 +435,22 @@ export const IncomeView: React.FC<IncomeViewProps> = ({
         )}
       </div>
 
+      {/* Recurring Income Schedules Management */}
+      <RecurringSchedulesPanel
+        type="income"
+        rules={recurringRules}
+        onRefresh={onRefresh}
+      />
+
       {/* Add / Edit Income Modal */}
       {isModalOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="income-modal-title"
-          className="fixed inset-0 z-50 bg-[#292725]/60 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#292725]/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
         >
-          <div className="bg-[#FAF5EE] rounded-[32px] max-w-md w-full p-6 sm:p-7 border border-[#292725]/15 shadow-2xl space-y-5">
+          <div className="bg-[#FAF5EE] rounded-[32px] max-w-md w-full p-6 sm:p-7 border border-[#292725]/15 shadow-2xl space-y-5 my-auto">
             <div className="flex items-center justify-between">
               <h3
                 id="income-modal-title"
@@ -481,7 +542,7 @@ export const IncomeView: React.FC<IncomeViewProps> = ({
                   htmlFor="income-date"
                   className="block text-xs font-semibold text-[#292725] mb-1"
                 >
-                  Transaction Date
+                  {isRecurring ? 'Start Date' : 'Transaction Date'}
                 </label>
                 <input
                   id="income-date"
@@ -492,6 +553,32 @@ export const IncomeView: React.FC<IncomeViewProps> = ({
                   className="w-full px-4 py-3 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-sm font-mono-num text-[#292725] focus:outline-none focus:border-[#B85C38]"
                 />
               </div>
+
+              {!editingRecord && (
+                <div className="space-y-3">
+                  <label className="flex items-center justify-between p-3.5 rounded-2xl bg-[#F5EBDD] border border-[#292725]/10 cursor-pointer">
+                    <span className="flex items-center gap-2 text-xs font-semibold text-[#292725]">
+                      <Repeat className="w-4 h-4 text-[#2F6F4E]" />
+                      <span>Make this a recurring income</span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={isRecurring}
+                      onChange={(e) => setIsRecurring(e.target.checked)}
+                      className="w-4 h-4 accent-[#B85C38] cursor-pointer"
+                    />
+                  </label>
+
+                  {isRecurring && (
+                    <RecurringFormFields
+                      type="income"
+                      startDate={transactionDate}
+                      state={recurringState}
+                      onChange={setRecurringState}
+                    />
+                  )}
+                </div>
+              )}
 
               <div className="flex items-center justify-end gap-3 pt-2">
                 <button
@@ -506,7 +593,13 @@ export const IncomeView: React.FC<IncomeViewProps> = ({
                   disabled={isSubmitting}
                   className="px-6 py-2.5 rounded-2xl bg-[#B85C38] hover:bg-[#9B492A] text-[#FAF5EE] text-xs font-display font-bold cursor-pointer disabled:opacity-60"
                 >
-                  {isSubmitting ? 'Saving...' : editingRecord ? 'Update Income' : 'Save Income'}
+                  {isSubmitting
+                    ? 'Saving...'
+                    : editingRecord
+                    ? 'Update Income'
+                    : isRecurring
+                    ? 'Save Recurring Income'
+                    : 'Save Income'}
                 </button>
               </div>
             </form>

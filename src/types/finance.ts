@@ -53,10 +53,9 @@ export const GOAL_SUGGESTIONS = [
 ] as const;
 
 export interface UserProfile {
-  id: number;
+  id: string;
   name: string;
   email: string;
-  is_demo?: boolean;
   created_at: string;
   profile_picture: string;
   preferred_currency: string;
@@ -67,32 +66,35 @@ export interface UserProfile {
     goal_reminders: boolean;
     scheme_updates: boolean;
     monthly_summary: boolean;
+    recurring_reminders?: boolean;
   };
 }
 
 export interface IncomeRecord {
-  id: number;
-  user_id: number;
+  id: string;
+  user_id: string;
   amount: number;
   category: string;
   description: string;
   transaction_date: string; // YYYY-MM-DD
+  recurring_rule_id?: string | null;
   created_at: string;
 }
 
 export interface ExpenseRecord {
-  id: number;
-  user_id: number;
+  id: string;
+  user_id: string;
   amount: number;
   category: string;
   description: string;
   transaction_date: string; // YYYY-MM-DD
+  recurring_rule_id?: string | null;
   created_at: string;
 }
 
 export interface BudgetRecord {
-  id: number;
-  user_id: number;
+  id: string;
+  user_id: string;
   category: string; // 'Overall' or one of EXPENSE_CATEGORIES
   allocated_amount: number;
   month: number; // 1-12
@@ -101,8 +103,8 @@ export interface BudgetRecord {
 }
 
 export interface SavingsGoalRecord {
-  id: number;
-  user_id: number;
+  id: string;
+  user_id: string;
   goal_name: string;
   target_amount: number;
   current_amount: number;
@@ -136,7 +138,7 @@ export interface FinancialInsightItem {
 }
 
 export interface CategoryBudgetProgress {
-  id?: number;
+  id?: string;
   category: string;
   allocated: number;
   spent: number;
@@ -177,7 +179,7 @@ export interface DashboardSummary {
   }[];
   recentTransactions: {
     id: string;
-    recordId: number;
+    recordId: string;
     type: 'income' | 'expense';
     amount: number;
     category: string;
@@ -218,8 +220,8 @@ export interface SmartDetectionSettings {
 }
 
 export interface DetectedTransactionRecord {
-  id: number;
-  user_id: number;
+  id: string;
+  user_id: string;
   direction: DetectedTransactionDirection; // 'outgoing' | 'incoming' | 'refund'
   amount: number;
   merchant_or_sender: string;
@@ -228,12 +230,11 @@ export interface DetectedTransactionRecord {
   reference_id: string;
   transaction_datetime: string; // ISO or YYYY-MM-DD HH:mm
   transaction_date: string; // YYYY-MM-DD
-  source_app: string; // e.g., 'HDFC Bank SMS (Demo)', 'Google Pay Notification (Demo)'
+  source_app: string;
   sanitized_snippet: string; // Masked preview with no raw personal conversation
   status: DetectedTransactionStatus; // 'pending' | 'confirmed' | 'ignored'
   linked_record_type?: 'income' | 'expense' | null;
-  linked_record_id?: number | null;
-  is_demo_simulation: boolean;
+  linked_record_id?: string | null;
   created_at: string;
 }
 
@@ -251,4 +252,53 @@ export interface ParsedSmsCandidate {
   sanitized_snippet: string;
 }
 
+export type RecurringFrequency =
+  | 'daily'
+  | 'weekly'
+  | 'biweekly'
+  | 'monthly'
+  | 'quarterly'
+  | 'yearly';
+
+export type RecurringExecutionMode = 'auto' | 'confirm';
+
+export type RecurringRuleStatus = 'active' | 'paused' | 'completed';
+
+export type RecurringReminderLeadDays = 0 | 1 | 3 | 7;
+
+export interface RecurringRuleRecord {
+  id: string;
+  user_id: string;
+  type: 'income' | 'expense';
+  amount: number;
+  category: string;
+  description: string;
+  frequency: RecurringFrequency;
+  start_date: string; // YYYY-MM-DD
+  end_date: string | null; // YYYY-MM-DD | null
+  day_of_month: number; // 1..31
+  execution_mode: RecurringExecutionMode;
+  reminder_days_before: RecurringReminderLeadDays;
+  status: RecurringRuleStatus;
+  next_due_date: string; // YYYY-MM-DD
+  last_posted_date: string | null; // YYYY-MM-DD | null
+  pending_due_dates: string[]; // YYYY-MM-DD[]
+  created_at: string;
+}
+
+export interface RecurringReminderItem {
+  id: string;
+  rule: RecurringRuleRecord;
+  dueDate: string; // YYYY-MM-DD
+  daysUntil: number; // <0 overdue, 0 due today, >0 upcoming
+  kind: 'due_confirmation' | 'upcoming_reminder';
+}
+
+export interface AutoPostedRecurringSummaryItem {
+  ruleId: string;
+  type: 'income' | 'expense';
+  description: string;
+  amount: number;
+  transaction_date: string;
+}
 

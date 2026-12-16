@@ -1,10 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ExpenseRecord, IncomeRecord } from '../types/finance';
+import { auth } from '../firebase';
 import { fomoApi } from '../utils/api';
-import {
-  computeCategoryBreakdown,
-  getYearMonth,
-} from '../utils/financeCalculations';
 import {
   CategoryChartDatum,
   FinancialCharts,
@@ -18,8 +14,8 @@ interface DashboardChartsProps {
 }
 
 /**
- * Container wrapper that fetches live data from the API endpoints
- * and delegates rendering to the reusable FinancialCharts component.
+ * Container wrapper that renders dashboard analytics from Firestore-backed props
+ * and supports manual refresh from Cloud Firestore.
  */
 export const DashboardCharts: React.FC<DashboardChartsProps> = ({
   monthlyTrendProp,
@@ -35,78 +31,18 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
   const [isLoading, setIsLoading] = useState<boolean>(!monthlyTrendProp);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchChartDataFromApi = async () => {
+  const fetchChartDataFromCloud = async () => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
     setIsLoading(true);
     setError(null);
     try {
-      const [incomeRes, expenseRes] = await Promise.all([
-        fomoApi.getIncome(),
-        fomoApi.getExpenses(),
-      ]);
-
-      const incomes: IncomeRecord[] = incomeRes.income || [];
-      const expenses: ExpenseRecord[] = expenseRes.expenses || [];
-
-      const now = new Date();
-      const currMonth = now.getMonth() + 1;
-      const currYear = now.getFullYear();
-      const monthNames = [
-        'Jan',
-        'Feb',
-        'Mar',
-        'Apr',
-        'May',
-        'Jun',
-        'Jul',
-        'Aug',
-        'Sep',
-        'Oct',
-        'Nov',
-        'Dec',
-      ];
-
-      const computedTrend: MonthlyChartDatum[] = [];
-      for (let offset = 5; offset >= 0; offset--) {
-        const d = new Date(currYear, currMonth - 1 - offset, 1);
-        const m = d.getMonth() + 1;
-        const y = d.getFullYear();
-
-        const incTotal = incomes
-          .filter((i) => {
-            const ym = getYearMonth(i.transaction_date);
-            return ym.month === m && ym.year === y;
-          })
-          .reduce((sum, i) => sum + Number(i.amount || 0), 0);
-
-        const expTotal = expenses
-          .filter((e) => {
-            const ym = getYearMonth(e.transaction_date);
-            return ym.month === m && ym.year === y;
-          })
-          .reduce((sum, e) => sum + Number(e.amount || 0), 0);
-
-        computedTrend.push({
-          label: `${monthNames[m - 1]} ${String(y).slice(2)}`,
-          month: m,
-          year: y,
-          income: incTotal,
-          expenses: expTotal,
-        });
-      }
-
-      const currMonthExpenses = expenses.filter((e) => {
-        const ym = getYearMonth(e.transaction_date);
-        return ym.month === currMonth && ym.year === currYear;
-      });
-      const breakdown = computeCategoryBreakdown(
-        currMonthExpenses.length > 0 ? currMonthExpenses : expenses
-      );
-
-      setMonthlyTrend(computedTrend);
-      setCategoryBreakdown(breakdown);
+      const data = await fomoApi.loadAllUserData(uid);
+      setMonthlyTrend(data.dashboard.monthlyTrend);
+      setCategoryBreakdown(data.dashboard.categoryExpenseBreakdown);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Unable to load chart data from API.'
+        err instanceof Error ? err.message : 'Unable to load chart data from Cloud Firestore.'
       );
     } finally {
       setIsLoading(false);
@@ -114,12 +50,15 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
   };
 
   useEffect(() => {
-    fetchChartDataFromApi();
+    if (!monthlyTrendProp || refreshTrigger > 0) {
+      fetchChartDataFromCloud();
+    }
   }, [refreshTrigger]);
 
   useEffect(() => {
-    if (monthlyTrendProp && monthlyTrendProp.length > 0) {
+    if (monthlyTrendProp) {
       setMonthlyTrend(monthlyTrendProp);
+      setIsLoading(false);
     }
     if (categoryBreakdownProp) {
       setCategoryBreakdown(categoryBreakdownProp);
@@ -131,12 +70,12 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
       monthlyData={monthlyTrend}
       categoryData={categoryBreakdown}
       barTitle="Monthly Income vs. Expenses (Bar Chart)"
-      barSubtitle="Chart.js Analytics · Live API Data"
+      barSubtitle="Chart.js Analytics · Live Cloud Sync"
       pieTitle="Expense Categories (Pie Chart)"
       pieSubtitle="Category Distribution"
       isLoading={isLoading}
       error={error}
-      onRefresh={fetchChartDataFromApi}
+      onRefresh={fetchChartDataFromCloud}
     />
   );
 };

@@ -95,7 +95,7 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
     }
   };
 
-  const handleDeleteBudget = async (id?: number) => {
+  const handleDeleteBudget = async (id?: string) => {
     if (!id) return;
     try {
       await fomoApi.deleteBudget(id);

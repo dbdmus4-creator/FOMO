@@ -1,302 +1,155 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Eye, EyeOff, Lock, Mail, Sparkles, User } from 'lucide-react';
-import { UserProfile } from '../types/finance';
-import { fomoApi, setStoredToken } from '../utils/api';
+import { ArrowRight, CheckCircle2, Cloud, ShieldCheck } from 'lucide-react';
+import { fomoApi } from '../utils/api';
 import { SculpturalRingsArtwork } from './LifestyleArtwork';
 
-interface AuthScreenProps {
-  initialMode: 'login' | 'register';
-  onSuccess: (user: UserProfile) => void;
-  onBackToLanding: () => void;
-}
-
-export const AuthScreen: React.FC<AuthScreenProps> = ({
-  initialMode,
-  onSuccess,
-  onBackToLanding,
-}) => {
-  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [occupation, setOccupation] = useState('Working Professional');
-  const [showPassword, setShowPassword] = useState(false);
+export const AuthScreen: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-
-    if (mode === 'register' && name.trim().length < 2) {
-      setError('Please enter your full name (at least 2 characters).');
-      return;
-    }
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError('Please enter a valid email address.');
-      return;
-    }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters long.');
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      const response =
-        mode === 'register'
-          ? await fomoApi.register({
-              name: name.trim(),
-              email: email.trim(),
-              password,
-              occupation,
-            })
-          : await fomoApi.login({
-              email: email.trim(),
-              password,
-            });
-
-      setStoredToken(response.token);
-      onSuccess(response.user);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Authentication failed. Please try again.');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleDemoLogin = async () => {
+  const handleGoogleSignIn = async () => {
     setError(null);
     setIsSubmitting(true);
     try {
-      const res = await fomoApi.loginDemo();
-      setStoredToken(res.token);
-      onSuccess(res.user);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not open demo account.');
+      await fomoApi.signInWithGoogle();
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        setError('Google sign-in was closed before completing. Click below whenever you are ready.');
+      } else if (code === 'auth/popup-blocked') {
+        setError('Your browser blocked the sign-in popup. Please allow popups for this site and try again.');
+      } else {
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Could not sign in with Google. Please try again.'
+        );
+      }
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#F5EBDD] text-[#292725] flex flex-col justify-between p-6">
-      <div className="max-w-5xl w-full mx-auto pt-2">
-        <button
-          type="button"
-          onClick={onBackToLanding}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[#292725] hover:text-[#B85C38] transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to FOMO Home</span>
-        </button>
-      </div>
-
-      <div className="max-w-4xl w-full mx-auto my-8 bg-[#FAF5EE] rounded-[36px] border border-[#292725]/10 shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-        {/* Left Lifestyle Panel */}
+    <div className="min-h-screen bg-[#F5EBDD] text-[#292725] flex flex-col justify-center items-center px-4 py-8">
+      {/* Main Sign In Card Container */}
+      <div
+        data-testid="auth-signin-card"
+        className="max-w-4xl w-full bg-[#FAF5EE] rounded-[36px] border border-[#292725]/10 shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12"
+      >
+        {/* Left Brand Panel */}
         <div className="lg:col-span-5 bg-[#292725] text-[#F5EBDD] p-8 sm:p-10 flex flex-col justify-between">
           <div className="space-y-4">
-            <span className="text-2xl font-display font-extrabold tracking-tight">
-              FOMO<span className="text-[#B85C38]">.</span>
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-display font-extrabold leading-tight">
-              {mode === 'login'
-                ? 'Welcome back to your money sanctuary.'
-                : 'Start your personal finance journey.'}
+            <div className="flex items-center justify-between">
+              <span className="text-2xl font-display font-extrabold tracking-tight text-[#FAF5EE]">
+                FOMO<span className="text-[#B85C38]">.</span>
+              </span>
+              <span className="text-xs font-mono-num text-[#EADBC8]/75">₹ INR</span>
+            </div>
+
+            <h1 className="text-2xl sm:text-3xl font-display font-extrabold leading-tight text-[#FAF5EE]">
+              Sign in to your financial workspace.
             </h1>
-            <p className="text-sm text-[#EADBC8]/80 leading-relaxed">
-              Track every rupee, stick to household budgets, hit savings milestones, and discover
-              verified government assistance programmes.
+            <p className="text-xs sm:text-sm text-[#EADBC8]/80 leading-relaxed">
+              Manage daily income and expenses, track monthly household budgets, build savings
+              goals, and discover personalized government schemes.
             </p>
           </div>
 
           <div className="my-6 flex justify-center">
-            <SculpturalRingsArtwork className="w-40 h-40" />
+            <SculpturalRingsArtwork className="w-36 h-36 sm:w-40 sm:h-40" />
           </div>
 
-          <div className="space-y-2 border-t border-[#F5EBDD]/15 pt-4 text-xs text-[#EADBC8]/80">
-            <p className="font-semibold text-[#F5EBDD]">Want to test first?</p>
-            <p>
-              Launch our interactive Indian demo account pre-loaded with sample salary, groceries,
-              budgets, and savings goals.
+          <div className="space-y-2 border-t border-[#F5EBDD]/15 pt-5">
+            <div className="flex items-center gap-2 text-[#FAF5EE]">
+              <ShieldCheck className="w-4 h-4 text-[#B85C38] shrink-0" />
+              <span className="text-xs font-display font-bold tracking-wide text-[#FAF5EE]">
+                Your data stays private
+              </span>
+            </div>
+            <p className="text-xs leading-relaxed text-[#EADBC8]/90">
+              All your income, household budgets, and savings goals are securely kept inside your
+              personal account.
             </p>
-            <button
-              type="button"
-              onClick={handleDemoLogin}
-              disabled={isSubmitting}
-              className="mt-2 w-full py-2.5 px-4 rounded-xl bg-[#B85C38] hover:bg-[#9B492A] text-[#FAF5EE] font-semibold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>One-Click Demo Account (Aarav Sharma)</span>
-            </button>
           </div>
         </div>
 
-        {/* Right Form Panel */}
-        <div className="lg:col-span-7 p-8 sm:p-10 flex flex-col justify-center">
-          <div className="flex items-center gap-2 p-1 bg-[#EADBC8] rounded-2xl w-fit mb-6">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('login');
-                setError(null);
-              }}
-              className={`px-5 py-2 rounded-xl text-xs font-display font-bold transition-all cursor-pointer ${
-                mode === 'login'
-                  ? 'bg-[#292725] text-[#F5EBDD] shadow-sm'
-                  : 'text-[#4A4642] hover:text-[#292725]'
-              }`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('register');
-                setError(null);
-              }}
-              className={`px-5 py-2 rounded-xl text-xs font-display font-bold transition-all cursor-pointer ${
-                mode === 'register'
-                  ? 'bg-[#292725] text-[#F5EBDD] shadow-sm'
-                  : 'text-[#4A4642] hover:text-[#292725]'
-              }`}
-            >
-              Create Account
-            </button>
+        {/* Right One-Click Google Sign-In Panel */}
+        <div className="lg:col-span-7 p-8 sm:p-12 flex flex-col justify-center space-y-7">
+          <div className="space-y-2">
+            <span className="text-xs font-display font-bold uppercase tracking-wider text-[#B85C38]">
+              Personal Finance & Cloud Sync
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-display font-extrabold text-[#292725]">
+              Welcome to FOMO
+            </h2>
+            <p className="text-xs sm:text-sm text-[#4A4642] leading-relaxed">
+              Sign in once with your Google account. Your profile, ₹ INR ledgers, budgets, and
+              savings goals are permanently saved in the cloud and stay ready whenever you return.
+            </p>
           </div>
-
-          <h2 className="text-2xl font-display font-extrabold text-[#292725] mb-1">
-            {mode === 'login' ? 'Sign in to your account' : 'Create your FOMO account'}
-          </h2>
-          <p className="text-xs text-[#78716A] mb-6">
-            {mode === 'login'
-              ? 'Enter your registered email and password below.'
-              : 'All financial records are private and isolated to your personal account.'}
-          </p>
 
           {error && (
             <div
               role="alert"
-              className="mb-5 p-3.5 rounded-2xl bg-[#B93829]/10 border border-[#B93829]/30 text-[#B93829] text-xs font-medium"
+              className="p-3.5 rounded-2xl bg-[#B93829]/10 border border-[#B93829]/30 text-[#B93829] text-xs font-medium"
             >
               {error}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-            {mode === 'register' && (
-              <>
-                <div>
-                  <label
-                    htmlFor="auth-name"
-                    className="block text-xs font-semibold text-[#292725] mb-1.5"
-                  >
-                    Full Name
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-[#78716A] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      id="auth-name"
-                      type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g., Priya Nair"
-                      required
-                      className="w-full pl-10 pr-4 py-3 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-sm text-[#292725] focus:outline-none focus:border-[#B85C38]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="auth-occupation"
-                    className="block text-xs font-semibold text-[#292725] mb-1.5"
-                  >
-                    Primary Profile Role
-                  </label>
-                  <select
-                    id="auth-occupation"
-                    value={occupation}
-                    onChange={(e) => setOccupation(e.target.value)}
-                    className="w-full px-4 py-3 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-sm text-[#292725] focus:outline-none focus:border-[#B85C38]"
-                  >
-                    <option value="Student">Student</option>
-                    <option value="Working Professional">Working Professional</option>
-                    <option value="Family / Household Manager">Family / Household Manager</option>
-                    <option value="Small Business Owner">Small Business Owner</option>
-                    <option value="Freelancer">Freelancer</option>
-                  </select>
-                </div>
-              </>
-            )}
-
-            <div>
-              <label
-                htmlFor="auth-email"
-                className="block text-xs font-semibold text-[#292725] mb-1.5"
-              >
-                Email Address
-              </label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-[#78716A] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  id="auth-email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.in"
-                  required
-                  className="w-full pl-10 pr-4 py-3 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-sm text-[#292725] focus:outline-none focus:border-[#B85C38]"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="auth-password"
-                className="block text-xs font-semibold text-[#292725] mb-1.5"
-              >
-                Password {mode === 'register' && '(minimum 6 characters)'}
-              </label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-[#78716A] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  id="auth-password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  required
-                  className="w-full pl-10 pr-11 py-3 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-sm text-[#292725] focus:outline-none focus:border-[#B85C38]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#78716A] hover:text-[#292725] cursor-pointer"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
+          <div className="space-y-4">
             <button
-              type="submit"
+              type="button"
+              data-testid="google-signin-btn"
+              onClick={handleGoogleSignIn}
               disabled={isSubmitting}
-              className="w-full py-3.5 px-6 rounded-2xl bg-[#B85C38] hover:bg-[#9B492A] text-[#FAF5EE] font-display font-bold text-sm shadow-md transition-colors cursor-pointer disabled:opacity-60"
+              className="w-full py-4 px-6 rounded-2xl bg-[#292725] hover:bg-[#3A3734] text-[#FAF5EE] font-display font-bold text-sm shadow-md transition-all cursor-pointer disabled:opacity-60 flex items-center justify-between gap-3"
             >
-              {isSubmitting
-                ? 'Please wait...'
-                : mode === 'login'
-                ? 'Sign In to FOMO'
-                : 'Create My FOMO Account'}
+              <span className="flex items-center gap-3">
+                <span className="w-7 h-7 rounded-full bg-[#FAF5EE] flex items-center justify-center shrink-0">
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      fill="#4285F4"
+                      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.09.73-2.48 1.16-4.22 1.16-3.24 0-5.99-2.19-6.97-5.13H1.03v3.14C3.04 21.15 7.21 24 12 24Z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M5.03 14.02A7.18 7.18 0 0 1 4.65 12c0-.7.12-1.38.38-2.02V6.84H1.03A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.03 5.16l4-3.14Z"
+                    />
+                    <path
+                      fill="#EA4335"
+                      d="M12 4.85c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.29 0 12 0 7.21 0 3.04 2.85 1.03 6.84l4 3.14C6.01 7.04 8.76 4.85 12 4.85Z"
+                    />
+                  </svg>
+                </span>
+                <span>{isSubmitting ? 'Connecting to Google...' : 'Continue with Google'}</span>
+              </span>
+              <ArrowRight className="w-4 h-4 text-[#B85C38]" />
             </button>
-          </form>
-        </div>
-      </div>
 
-      <div className="text-center text-xs text-[#78716A]">
-        Protected with salted password hashing & user-isolated SQLite database storage
+            <div className="p-4 rounded-2xl bg-[#F5EBDD] border border-[#292725]/10 space-y-2.5">
+              <div className="flex items-center gap-2 text-xs font-display font-bold text-[#292725]">
+                <Cloud className="w-4 h-4 text-[#B85C38]" />
+                <span>Persistent Cloud Account</span>
+              </div>
+              <ul className="space-y-1.5 text-xs text-[#4A4642]">
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#2F6F4E] shrink-0" />
+                  <span>New accounts begin cleanly with zero pre-filled entries</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#2F6F4E] shrink-0" />
+                  <span>Stay signed in across reloads until you choose Sign Out</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

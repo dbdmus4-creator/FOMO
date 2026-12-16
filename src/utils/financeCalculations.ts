@@ -1,8 +1,10 @@
 import {
   BudgetRecord,
   CategoryBudgetProgress,
+  DashboardSummary,
   ExpenseRecord,
   FinancialInsightItem,
+  GovernmentSchemeRecord,
   IncomeRecord,
   SavingsGoalRecord,
 } from '../types/finance';
@@ -392,5 +394,111 @@ export function computeExpensePeriodSummaries(
     weeklyTotal,
     monthlyTotal,
     yearlyTotal,
+  };
+}
+
+/**
+ * Builds the complete DashboardSummary client-side from user Firestore collections
+ */
+export function buildDashboardSummary(
+  incomes: IncomeRecord[],
+  expenses: ExpenseRecord[],
+  budgets: BudgetRecord[],
+  goals: SavingsGoalRecord[],
+  schemes: GovernmentSchemeRecord[],
+  queryMonth?: number,
+  queryYear?: number
+): DashboardSummary {
+  const now = new Date();
+  const month = queryMonth || now.getMonth() + 1;
+  const year = queryYear || now.getFullYear();
+
+  const totals = computeFinancialTotals(incomes, expenses, goals, month, year);
+  const budgetOverview = computeBudgetOverview(budgets, expenses, month, year);
+
+  const monthExpenses = expenses.filter((e) => {
+    const ym = getYearMonth(e.transaction_date);
+    return ym.month === month && ym.year === year;
+  });
+
+  const categoryExpenseBreakdown = computeCategoryBreakdown(
+    monthExpenses.length > 0 ? monthExpenses : expenses
+  );
+
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthlyTrend = [];
+  for (let offset = 5; offset >= 0; offset--) {
+    const d = new Date(year, month - 1 - offset, 1);
+    const m = d.getMonth() + 1;
+    const y = d.getFullYear();
+    const incSum = incomes
+      .filter((i) => {
+        const ym = getYearMonth(i.transaction_date);
+        return ym.month === m && ym.year === y;
+      })
+      .reduce((s, i) => s + Number(i.amount || 0), 0);
+
+    const expSum = expenses
+      .filter((e) => {
+        const ym = getYearMonth(e.transaction_date);
+        return ym.month === m && ym.year === y;
+      })
+      .reduce((s, e) => s + Number(e.amount || 0), 0);
+
+    monthlyTrend.push({
+      label: `${monthNames[m - 1]} ${String(y).slice(2)}`,
+      month: m,
+      year: y,
+      income: incSum,
+      expenses: expSum,
+    });
+  }
+
+  const recentTransactions = [
+    ...incomes.map((i) => ({
+      id: `inc-${i.id}`,
+      recordId: i.id,
+      type: 'income' as const,
+      amount: Number(i.amount),
+      category: i.category,
+      description: i.description,
+      transaction_date: i.transaction_date,
+    })),
+    ...expenses.map((e) => ({
+      id: `exp-${e.id}`,
+      recordId: e.id,
+      type: 'expense' as const,
+      amount: Number(e.amount),
+      category: e.category,
+      description: e.description,
+      transaction_date: e.transaction_date,
+    })),
+  ]
+    .sort((a, b) => b.transaction_date.localeCompare(a.transaction_date))
+    .slice(0, 8);
+
+  const activeGoals = goals.map((g) => {
+    const target = Number(g.target_amount || 0);
+    const current = Number(g.current_amount || 0);
+    const remainingAmount = Math.max(0, target - current);
+    const progressPercent = target > 0 ? Math.min(100, Math.round((current / target) * 1000) / 10) : 0;
+    return {
+      ...g,
+      remainingAmount,
+      progressPercent,
+    };
+  });
+
+  const insights = generateDataDrivenInsights(incomes, expenses, budgets, goals, month, year);
+
+  return {
+    totals,
+    budgetOverview,
+    categoryExpenseBreakdown,
+    monthlyTrend,
+    recentTransactions,
+    activeGoals,
+    insights,
+    recommendedSchemes: schemes.slice(0, 3),
   };
 }

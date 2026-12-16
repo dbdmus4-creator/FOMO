@@ -21,16 +21,22 @@ interface GovernmentSchemesViewProps {
   schemes: GovernmentSchemeRecord[];
   user?: UserProfile;
   monthlyIncome?: number;
+  totalIncome?: number;
   monthlyExpenses?: number;
   totalSavings?: number;
+  topExpenseCategories?: string;
+  activeGoalsSummary?: string;
 }
 
 export const GovernmentSchemesView: React.FC<GovernmentSchemesViewProps> = ({
   schemes,
   user,
   monthlyIncome = 0,
+  totalIncome = 0,
   monthlyExpenses = 0,
   totalSavings = 0,
+  topExpenseCategories = '',
+  activeGoalsSummary = '',
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -215,8 +221,11 @@ export const GovernmentSchemesView: React.FC<GovernmentSchemesViewProps> = ({
       <AISchemeAdvisor
         user={user}
         monthlyIncome={monthlyIncome}
+        totalIncome={totalIncome}
         monthlyExpenses={monthlyExpenses}
         totalSavings={totalSavings}
+        topExpenseCategories={topExpenseCategories}
+        activeGoalsSummary={activeGoalsSummary}
       />
 
       {/* Accuracy Safeguard Notice */}
