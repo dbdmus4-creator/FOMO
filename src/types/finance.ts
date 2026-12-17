@@ -5,9 +5,12 @@ export type NavigationSection =
   | 'expenses'
   | 'budgets'
   | 'goals'
+  | 'household'
   | 'schemes'
   | 'insights'
   | 'profile';
+
+export type WorkspaceMode = 'personal' | 'household';
 
 export const INCOME_CATEGORIES = [
   'Salary',
@@ -61,6 +64,7 @@ export interface UserProfile {
   preferred_currency: string;
   occupation: string;
   family_size: number;
+  active_household_id?: string | null;
   notification_preferences: {
     budget_alerts: boolean;
     goal_reminders: boolean;
@@ -78,6 +82,9 @@ export interface IncomeRecord {
   description: string;
   transaction_date: string; // YYYY-MM-DD
   recurring_rule_id?: string | null;
+  statement_ref?: string | null;
+  added_by_uid?: string;
+  added_by_name?: string;
   created_at: string;
 }
 
@@ -89,6 +96,9 @@ export interface ExpenseRecord {
   description: string;
   transaction_date: string; // YYYY-MM-DD
   recurring_rule_id?: string | null;
+  statement_ref?: string | null;
+  added_by_uid?: string;
+  added_by_name?: string;
   created_at: string;
 }
 
@@ -99,6 +109,8 @@ export interface BudgetRecord {
   allocated_amount: number;
   month: number; // 1-12
   year: number;
+  added_by_uid?: string;
+  added_by_name?: string;
   created_at: string;
 }
 
@@ -300,5 +312,72 @@ export interface AutoPostedRecurringSummaryItem {
   description: string;
   amount: number;
   transaction_date: string;
+}
+
+export interface HouseholdRecord {
+  id: string;
+  name: string;
+  invite_code: string;
+  owner_uid: string;
+  created_at: string;
+}
+
+export interface HouseholdMemberRecord {
+  uid: string;
+  household_id: string;
+  name: string;
+  email: string;
+  role: 'owner' | 'member';
+  joined_at: string;
+}
+
+export interface SplitParticipant {
+  name: string;
+  share_amount: number;
+  settled: boolean;
+  settled_at?: string | null;
+}
+
+export interface SplitExpenseRecord {
+  id: string;
+  user_id: string;
+  title: string;
+  total_amount: number;
+  my_share_amount: number;
+  category: string;
+  transaction_date: string; // YYYY-MM-DD
+  paid_by: 'you' | 'other';
+  payer_name: string;
+  split_type: 'equal' | 'exact';
+  participants: SplitParticipant[];
+  include_my_share_in_expenses: boolean;
+  linked_expense_id?: string | null;
+  status: 'open' | 'settled';
+  notes: string;
+  created_at: string;
+}
+
+export interface StatementCandidateRow {
+  tempId: string;
+  transaction_date: string;
+  type: 'income' | 'expense';
+  amount: number;
+  category: string;
+  description: string;
+  reference_id: string;
+  payment_method: string;
+  isDuplicate: boolean;
+  duplicateReason?: string;
+  selected: boolean;
+  rawLine: string;
+}
+
+export interface StatementParseResult {
+  fileName: string;
+  format: 'csv' | 'pdf' | 'text';
+  rows: StatementCandidateRow[];
+  skippedRowsCount: number;
+  duplicateCount: number;
+  warnings: string[];
 }
 

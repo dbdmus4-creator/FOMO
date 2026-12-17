@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDownRight,
@@ -23,26 +23,45 @@ import {
   DetectedTransactionDirection,
   DetectedTransactionRecord,
   EXPENSE_CATEGORIES,
+  ExpenseRecord,
+  HouseholdRecord,
   INCOME_CATEGORIES,
+  IncomeRecord,
   NavigationSection,
   SmartDetectionSettings,
+  UserProfile,
 } from '../types/finance';
 import { fomoApi } from '../utils/api';
 import { formatINR, formatIndianDate } from '../utils/financeCalculations';
+import { StatementImportSection } from './StatementImportSection';
 
 interface SmartDetectionViewProps {
+  user: UserProfile;
   settings: SmartDetectionSettings;
   transactions: DetectedTransactionRecord[];
+  existingIncomes: IncomeRecord[];
+  existingExpenses: ExpenseRecord[];
+  activeHousehold: HouseholdRecord | null;
+  initialModuleTab?: 'live' | 'import';
   onRefresh: () => Promise<void>;
   onNavigate: (section: NavigationSection) => void;
 }
 
 export const SmartDetectionView: React.FC<SmartDetectionViewProps> = ({
+  user,
   settings,
   transactions,
+  existingIncomes,
+  existingExpenses,
+  activeHousehold,
+  initialModuleTab = 'live',
   onRefresh,
   onNavigate,
 }) => {
+  const [moduleTab, setModuleTab] = useState<'live' | 'import'>(initialModuleTab);
+  useEffect(() => {
+    setModuleTab(initialModuleTab);
+  }, [initialModuleTab]);
   const [activeTab, setActiveTab] = useState<'pending' | 'confirmed' | 'ignored'>('pending');
   const [customMessage, setCustomMessage] = useState<string>('');
   const [customSourceApp, setCustomSourceApp] = useState<string>('Bank SMS / UPI App');
@@ -255,20 +274,20 @@ export const SmartDetectionView: React.FC<SmartDetectionViewProps> = ({
     if (direction === 'outgoing') {
       return {
         label: 'Outgoing Payment · Expense',
-        bg: 'bg-[#B93829]/15 text-[#B93829]',
+        bg: 'bg-[#9E3529]/20 text-[#DF7366]',
         icon: ArrowDownRight,
       };
     }
     if (direction === 'refund') {
       return {
         label: 'Refund Credit · Income',
-        bg: 'bg-[#2F6F4E]/15 text-[#2F6F4E]',
+        bg: 'bg-[#2B6145]/20 text-[#63A681]',
         icon: RefreshCw,
       };
     }
     return {
       label: 'Incoming Credit · Income',
-      bg: 'bg-[#2F6F4E]/15 text-[#2F6F4E]',
+      bg: 'bg-[#2B6145]/20 text-[#63A681]',
       icon: ArrowUpRight,
     };
   };
@@ -283,17 +302,17 @@ export const SmartDetectionView: React.FC<SmartDetectionViewProps> = ({
   return (
     <div className="space-y-7 pb-12">
       {/* Header & Android Companion Architecture Notice */}
-      <div className="bg-[#FAF5EE] rounded-[32px] p-6 sm:p-7 border border-[#292725]/10 space-y-5">
+      <div className="bg-[#201E1B] rounded-[32px] p-6 sm:p-7 border border-[#DED6CA]/10 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-display font-bold text-[#B85C38]">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-display font-bold text-[#D48262]">
               <Smartphone className="w-3.5 h-3.5" />
               <span>Android Companion Module</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-[#292725]">
+            <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-[#DED6CA]">
               FOMO Smart Transaction Detection
             </h1>
-            <p className="text-xs sm:text-sm text-[#4A4642] max-w-3xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#B3AAA0] max-w-3xl leading-relaxed">
               Detect potential outgoing payments, incoming credits, and refunds from supported
               Indian bank SMS alerts and UPI app notifications—while keeping you in 100% control of
               every transaction before it touches your ledger.
@@ -301,30 +320,59 @@ export const SmartDetectionView: React.FC<SmartDetectionViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 self-start">
-            <button
-              type="button"
-              onClick={() => setShowAndroidSpec(!showAndroidSpec)}
-              className="px-4 py-2.5 rounded-full bg-[#F5EBDD] hover:bg-[#EADBC8] text-[#292725] border border-[#292725]/15 text-xs font-display font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Code2 className="w-4 h-4 text-[#B85C38]" />
-              <span>{showAndroidSpec ? 'Hide Android Architecture' : 'Android Companion Spec'}</span>
-            </button>
+            <div className="flex items-center gap-1 p-1 bg-[#181614] rounded-full border border-[#DED6CA]/12">
+              <button
+                type="button"
+                onClick={() => setModuleTab('live')}
+                className={`px-3.5 py-2 rounded-full text-xs font-display font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  moduleTab === 'live'
+                    ? 'bg-[#A35233] text-[#F0E9DF]'
+                    : 'text-[#B3AAA0] hover:text-[#DED6CA]'
+                }`}
+              >
+                SMS & UPI Queue ({pendingList.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setModuleTab('import')}
+                className={`px-3.5 py-2 rounded-full text-xs font-display font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  moduleTab === 'import'
+                    ? 'bg-[#A35233] text-[#F0E9DF]'
+                    : 'text-[#B3AAA0] hover:text-[#DED6CA]'
+                }`}
+              >
+                Bulk CSV / PDF Import
+              </button>
+            </div>
+
+            {moduleTab === 'live' && (
+              <button
+                type="button"
+                onClick={() => setShowAndroidSpec(!showAndroidSpec)}
+                className="px-4 py-2.5 rounded-full bg-[#2A2622] hover:bg-[#35302B] text-[#DED6CA] border border-[#DED6CA]/15 text-xs font-display font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Code2 className="w-4 h-4 text-[#D48262]" />
+                <span>{showAndroidSpec ? 'Hide Android Architecture' : 'Android Companion Spec'}</span>
+              </button>
+            )}
           </div>
         </div>
 
+        {moduleTab === 'live' && (
+        <>
         {/* Web vs. Native Android Explanation Notice */}
-        <div className="p-4 rounded-2xl bg-[#EADBC8]/75 border border-[#B85C38]/30 flex items-start gap-3.5">
-          <div className="w-9 h-9 rounded-xl bg-[#B85C38] text-[#FAF5EE] flex items-center justify-center shrink-0 mt-0.5">
+        <div className="p-4 rounded-2xl bg-[#2A2622] border border-[#D48262]/25 flex items-start gap-3.5">
+          <div className="w-9 h-9 rounded-xl bg-[#A35233] text-[#F0E9DF] flex items-center justify-center shrink-0 mt-0.5">
             <Shield className="w-4 h-4" />
           </div>
-          <div className="space-y-1 text-xs text-[#292725]">
+          <div className="space-y-1 text-xs text-[#DED6CA]">
             <p className="font-display font-bold">
               Android Companion Integration & Browser Note
             </p>
-            <p className="text-[#4A4642] leading-relaxed">
+            <p className="text-[#B3AAA0] leading-relaxed">
               Web browsers cannot directly access your Android SMS inbox or system notification
               tray. On Android, this module connects to the{' '}
-              <span className="font-semibold text-[#292725]">
+              <span className="font-semibold text-[#DED6CA]">
                 FOMO Android Companion Service
               </span>{' '}
               (using Android&apos;s <code className="font-mono-num">NotificationListenerService</code>{' '}
@@ -336,16 +384,16 @@ export const SmartDetectionView: React.FC<SmartDetectionViewProps> = ({
 
         {/* Collapsible Native Android Companion Kotlin Specification */}
         {showAndroidSpec && (
-          <div className="p-5 rounded-3xl bg-[#292725] text-[#FAF5EE] space-y-3 border border-[#FAF5EE]/15">
+          <div className="p-5 rounded-3xl bg-[#12110F] text-[#DED6CA] space-y-3 border border-[#DED6CA]/12">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-display font-bold text-[#EADBC8]">
+              <span className="text-xs font-display font-bold text-[#DED6CA]">
                 Android Companion Architecture (On-Device NotificationListenerService → Cloud Firestore)
               </span>
-              <span className="text-[11px] font-mono-num text-[#B85C38]">
+              <span className="text-[11px] font-mono-num text-[#D48262]">
                 Google Play Policy Compliant
               </span>
             </div>
-            <p className="text-xs text-[#EADBC8]/85 leading-relaxed">
+            <p className="text-xs text-[#B3AAA0] leading-relaxed">
               1. The Android companion listens only to whitelisted banking/UPI package names
               (<code className="font-mono-num">com.google.android.apps.nbu.paisa.user</code>,{' '}
               <code className="font-mono-num">com.phonepe.app</code>,{' '}
@@ -354,7 +402,7 @@ export const SmartDetectionView: React.FC<SmartDetectionViewProps> = ({
               in memory on-device. 3. Only structured transaction candidates are queued for your
               explicit confirmation.
             </p>
-            <pre className="text-[11px] font-mono-num bg-[#1E1C1A] p-3.5 rounded-2xl overflow-x-auto text-[#F5EBDD]">
+            <pre className="text-[11px] font-mono-num bg-[#11100E] border border-[#DED6CA]/10 p-3.5 rounded-2xl overflow-x-auto text-[#DED6CA]">
 {`// Android Companion On-Device Filter & REST Sync
 class FomoTransactionNotificationService : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
@@ -367,24 +415,38 @@ class FomoTransactionNotificationService : NotificationListenerService() {
             </pre>
           </div>
         )}
+        </>
+        )}
       </div>
+
+      {moduleTab === 'import' ? (
+        <StatementImportSection
+          user={user}
+          existingIncomes={existingIncomes}
+          existingExpenses={existingExpenses}
+          existingDetections={transactions}
+          activeHousehold={activeHousehold}
+          onRefresh={onRefresh}
+        />
+      ) : (
+        <>
 
       {/* Live Interactive Notification Prompt Banner when a new transaction is detected */}
       {latestDetectedPrompt && latestDetectedPrompt.status === 'pending' && (
         <div
           data-testid="detected-notification-prompt"
-          className="bg-[#292725] text-[#FAF5EE] rounded-[28px] p-5 sm:p-6 shadow-xl border-2 border-[#B85C38] flex flex-col md:flex-row md:items-center justify-between gap-4"
+          className="bg-[#12110F] text-[#DED6CA] rounded-[28px] p-5 sm:p-6 shadow-xl border-2 border-[#A35233] flex flex-col md:flex-row md:items-center justify-between gap-4"
         >
           <div className="flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-[#B85C38] text-[#FAF5EE] flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-[#A35233] text-[#F0E9DF] flex items-center justify-center shrink-0">
               <Bell className="w-5 h-5" />
             </div>
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-display font-bold uppercase tracking-wider text-[#EADBC8]">
+                <span className="text-[11px] font-display font-bold uppercase tracking-wider text-[#B3AAA0]">
                   New Payment Notification Detected
                 </span>
-                <span className="text-[11px] font-mono-num text-[#B85C38] bg-[#FAF5EE]/10 px-2 py-0.5 rounded-full">
+                <span className="text-[11px] font-mono-num text-[#D48262] bg-[#2A2622] px-2 py-0.5 rounded-full">
                   {latestDetectedPrompt.payment_method}
                 </span>
               </div>
@@ -393,9 +455,9 @@ class FomoTransactionNotificationService : NotificationListenerService() {
                 {latestDetectedPrompt.merchant_or_sender} to your{' '}
                 {latestDetectedPrompt.direction === 'outgoing' ? 'Expenses' : 'Income'}?
               </p>
-              <p className="text-xs text-[#EADBC8]/80">
+              <p className="text-xs text-[#948C82]">
                 Suggested Category:{' '}
-                <span className="font-semibold text-[#FAF5EE]">
+                <span className="font-semibold text-[#DED6CA]">
                   {latestDetectedPrompt.suggested_category}
                 </span>{' '}
                 · Ref: {latestDetectedPrompt.reference_id} · {latestDetectedPrompt.source_app}
@@ -408,7 +470,7 @@ class FomoTransactionNotificationService : NotificationListenerService() {
               type="button"
               disabled={processingId === latestDetectedPrompt.id}
               onClick={() => handleConfirmTransaction(latestDetectedPrompt)}
-              className="px-4 py-2.5 rounded-full bg-[#2F6F4E] hover:bg-[#25583E] text-[#FAF5EE] text-xs font-display font-bold flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2.5 rounded-full bg-[#2B6145] hover:bg-[#235039] text-[#EEF2EE] text-xs font-display font-bold flex items-center gap-1.5 cursor-pointer"
             >
               <Check className="w-3.5 h-3.5" />
               <span>Confirm & Save</span>
@@ -416,7 +478,7 @@ class FomoTransactionNotificationService : NotificationListenerService() {
             <button
               type="button"
               onClick={() => openEditModal(latestDetectedPrompt)}
-              className="px-3.5 py-2.5 rounded-full bg-[#FAF5EE]/15 hover:bg-[#FAF5EE]/25 text-[#FAF5EE] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-2.5 rounded-full bg-[#2A2622] hover:bg-[#35302B] text-[#DED6CA] border border-[#DED6CA]/15 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5" />
               <span>Edit Category</span>
@@ -425,7 +487,7 @@ class FomoTransactionNotificationService : NotificationListenerService() {
               type="button"
               disabled={processingId === latestDetectedPrompt.id}
               onClick={() => handleIgnoreTransaction(latestDetectedPrompt)}
-              className="px-3.5 py-2.5 rounded-full bg-[#B93829]/30 hover:bg-[#B93829] text-[#FAF5EE] text-xs font-semibold cursor-pointer"
+              className="px-3.5 py-2.5 rounded-full bg-[#9E3529]/25 hover:bg-[#9E3529] text-[#DF7366] hover:text-[#F0E9DF] text-xs font-semibold cursor-pointer"
             >
               Ignore
             </button>
@@ -439,29 +501,29 @@ class FomoTransactionNotificationService : NotificationListenerService() {
           data-testid="smart-detection-feedback"
           className={`p-4 rounded-2xl border flex items-start justify-between gap-3 ${
             feedbackBanner.type === 'success'
-              ? 'bg-[#2F6F4E]/15 border-[#2F6F4E]/30 text-[#292725]'
+              ? 'bg-[#2B6145]/20 border-[#63A681]/30 text-[#DED6CA]'
               : feedbackBanner.type === 'blocked'
-              ? 'bg-[#B93829]/15 border-[#B93829]/35 text-[#292725]'
-              : 'bg-[#C97A2B]/15 border-[#C97A2B]/35 text-[#292725]'
+              ? 'bg-[#9E3529]/20 border-[#DF7366]/35 text-[#DED6CA]'
+              : 'bg-[#B57630]/18 border-[#D49653]/35 text-[#DED6CA]'
           }`}
         >
           <div className="flex items-start gap-3">
             {feedbackBanner.type === 'success' ? (
-              <CheckCircle2 className="w-5 h-5 text-[#2F6F4E] shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-5 h-5 text-[#63A681] shrink-0 mt-0.5" />
             ) : feedbackBanner.type === 'blocked' ? (
-              <ShieldAlert className="w-5 h-5 text-[#B93829] shrink-0 mt-0.5" />
+              <ShieldAlert className="w-5 h-5 text-[#DF7366] shrink-0 mt-0.5" />
             ) : (
-              <AlertTriangle className="w-5 h-5 text-[#C97A2B] shrink-0 mt-0.5" />
+              <AlertTriangle className="w-5 h-5 text-[#D49653] shrink-0 mt-0.5" />
             )}
             <div className="space-y-0.5 text-xs">
               <p className="font-display font-bold">{feedbackBanner.title}</p>
-              <p className="text-[#4A4642] leading-relaxed">{feedbackBanner.message}</p>
+              <p className="text-[#B3AAA0] leading-relaxed">{feedbackBanner.message}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setFeedbackBanner(null)}
-            className="text-xs text-[#78716A] hover:text-[#292725] cursor-pointer"
+            className="text-xs text-[#948C82] hover:text-[#DED6CA] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -471,22 +533,22 @@ class FomoTransactionNotificationService : NotificationListenerService() {
       {/* Top Grid: 1) User Controls & Android Permissions  2) Android Notification & SMS Simulator */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left 5 Cols: User Controls, Android Permissions & Privacy Protections */}
-        <div className="lg:col-span-5 bg-[#FAF5EE] rounded-[32px] p-6 border border-[#292725]/10 flex flex-col justify-between space-y-5">
+        <div className="lg:col-span-5 bg-[#201E1B] rounded-[32px] p-6 border border-[#DED6CA]/10 flex flex-col justify-between space-y-5">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-display font-extrabold text-[#292725]">
+                <h2 className="text-lg font-display font-extrabold text-[#DED6CA]">
                   Detection Controls & Permissions
                 </h2>
-                <p className="text-xs text-[#78716A]">
+                <p className="text-xs text-[#948C82]">
                   Grant or revoke simulated Android companion permissions at any time
                 </p>
               </div>
               <span
                 className={`px-3 py-1 rounded-full text-xs font-display font-bold ${
                   settings.enabled
-                    ? 'bg-[#2F6F4E]/15 text-[#2F6F4E]'
-                    : 'bg-[#78716A]/20 text-[#4A4642]'
+                    ? 'bg-[#2B6145]/20 text-[#63A681]'
+                    : 'bg-[#2A2622] text-[#948C82]'
                 }`}
               >
                 {settings.enabled ? 'Active' : 'Paused'}
@@ -496,12 +558,12 @@ class FomoTransactionNotificationService : NotificationListenerService() {
             {/* Control Toggles */}
             <div className="space-y-3">
               {/* 1. Master Toggle */}
-              <div className="p-3.5 rounded-2xl bg-[#F5EBDD] border border-[#292725]/10 flex items-center justify-between gap-3">
+              <div className="p-3.5 rounded-2xl bg-[#181614] border border-[#DED6CA]/10 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-display font-bold text-[#292725]">
+                  <p className="text-xs font-display font-bold text-[#DED6CA]">
                     Smart Transaction Detection
                   </p>
-                  <p className="text-[11px] text-[#4A4642]">
+                  <p className="text-[11px] text-[#948C82]">
                     Master switch for queuing incoming bank & UPI alerts
                   </p>
                 </div>
@@ -514,8 +576,8 @@ class FomoTransactionNotificationService : NotificationListenerService() {
                   onClick={() => handleToggleSetting('enabled', !settings.enabled)}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-display font-bold transition-colors cursor-pointer ${
                     settings.enabled
-                      ? 'bg-[#B85C38] text-[#FAF5EE]'
-                      : 'bg-[#EADBC8] text-[#292725]'
+                      ? 'bg-[#A35233] text-[#F0E9DF]'
+                      : 'bg-[#2A2622] text-[#DED6CA] border border-[#DED6CA]/15'
                   }`}
                 >
                   {settings.enabled ? 'Enabled' : 'Disabled'}
@@ -523,12 +585,12 @@ class FomoTransactionNotificationService : NotificationListenerService() {
               </div>
 
               {/* 2. Android Bank SMS Permission */}
-              <div className="p-3.5 rounded-2xl bg-[#F5EBDD] border border-[#292725]/10 flex items-center justify-between gap-3">
+              <div className="p-3.5 rounded-2xl bg-[#181614] border border-[#DED6CA]/10 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-display font-bold text-[#292725]">
+                  <p className="text-xs font-display font-bold text-[#DED6CA]">
                     Android SMS Permission (READ_SMS)
                   </p>
-                  <p className="text-[11px] text-[#4A4642]">
+                  <p className="text-[11px] text-[#948C82]">
                     Detect alerts from 6-character Indian bank sender IDs (HDFCBK, SBIINB)
                   </p>
                 </div>
@@ -543,8 +605,8 @@ class FomoTransactionNotificationService : NotificationListenerService() {
                   }
                   className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                     settings.sms_permission_granted
-                      ? 'bg-[#2F6F4E] text-[#FAF5EE]'
-                      : 'bg-[#B93829]/15 text-[#B93829]'
+                      ? 'bg-[#2B6145] text-[#EEF2EE]'
+                      : 'bg-[#9E3529]/20 text-[#DF7366]'
                   }`}
                 >
                   {settings.sms_permission_granted ? 'Granted' : 'Revoked'}
@@ -552,12 +614,12 @@ class FomoTransactionNotificationService : NotificationListenerService() {
               </div>
 
               {/* 3. Android UPI Notification Listener Permission */}
-              <div className="p-3.5 rounded-2xl bg-[#F5EBDD] border border-[#292725]/10 flex items-center justify-between gap-3">
+              <div className="p-3.5 rounded-2xl bg-[#181614] border border-[#DED6CA]/10 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-display font-bold text-[#292725]">
+                  <p className="text-xs font-display font-bold text-[#DED6CA]">
                     UPI App Notifications Permission
                   </p>
-                  <p className="text-[11px] text-[#4A4642]">
+                  <p className="text-[11px] text-[#948C82]">
                     Detect payment alerts from GPay, PhonePe, Paytm & BHIM
                   </p>
                 </div>
@@ -572,8 +634,8 @@ class FomoTransactionNotificationService : NotificationListenerService() {
                   }
                   className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                     settings.notification_listener_granted
-                      ? 'bg-[#2F6F4E] text-[#FAF5EE]'
-                      : 'bg-[#B93829]/15 text-[#B93829]'
+                      ? 'bg-[#2B6145] text-[#EEF2EE]'
+                      : 'bg-[#9E3529]/20 text-[#DF7366]'
                   }`}
                 >
                   {settings.notification_listener_granted ? 'Granted' : 'Revoked'}
@@ -581,19 +643,19 @@ class FomoTransactionNotificationService : NotificationListenerService() {
               </div>
 
               {/* 4. On-Device OTP & Password Blocker */}
-              <div className="p-3.5 rounded-2xl bg-[#EADBC8]/70 border border-[#292725]/10 flex items-center justify-between gap-3">
+              <div className="p-3.5 rounded-2xl bg-[#2A2622] border border-[#DED6CA]/12 flex items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5">
-                  <Lock className="w-4 h-4 text-[#2F6F4E] shrink-0 mt-0.5" />
+                  <Lock className="w-4 h-4 text-[#63A681] shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-xs font-display font-bold text-[#292725]">
+                    <p className="text-xs font-display font-bold text-[#DED6CA]">
                       Strict OTP & Personal SMS Exclusion
                     </p>
-                    <p className="text-[11px] text-[#4A4642]">
+                    <p className="text-[11px] text-[#B3AAA0]">
                       Never collect OTPs, MPINs, passwords, or private conversations
                     </p>
                   </div>
                 </div>
-                <span className="text-[11px] font-display font-bold text-[#2F6F4E] shrink-0">
+                <span className="text-[11px] font-display font-bold text-[#63A681] shrink-0">
                   Always Enforced
                 </span>
               </div>
@@ -601,12 +663,12 @@ class FomoTransactionNotificationService : NotificationListenerService() {
           </div>
 
           {/* Privacy Guarantee Footer */}
-          <div className="p-4 rounded-2xl bg-[#F5EBDD] border border-[#292725]/10 space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-display font-bold text-[#292725]">
-              <ShieldCheck className="w-4 h-4 text-[#2F6F4E]" />
+          <div className="p-4 rounded-2xl bg-[#181614] border border-[#DED6CA]/10 space-y-1.5">
+            <div className="flex items-center gap-2 text-xs font-display font-bold text-[#DED6CA]">
+              <ShieldCheck className="w-4 h-4 text-[#63A681]" />
               <span>Zero Auto-Recording & On-Device Privacy</span>
             </div>
-            <p className="text-[11px] text-[#4A4642] leading-relaxed">
+            <p className="text-[11px] text-[#948C82] leading-relaxed">
               FOMO never records any transaction without your confirmation, never uploads full SMS
               conversations to the backend, and masks account numbers before queuing.
             </p>
@@ -614,23 +676,23 @@ class FomoTransactionNotificationService : NotificationListenerService() {
         </div>
 
         {/* Right 7 Cols: Paste Bank SMS / UPI Notification Parser */}
-        <div className="lg:col-span-7 bg-[#FAF5EE] rounded-[32px] p-6 border border-[#292725]/10 flex flex-col space-y-5">
+        <div className="lg:col-span-7 bg-[#201E1B] rounded-[32px] p-6 border border-[#DED6CA]/10 flex flex-col space-y-5">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span className="text-xs font-semibold text-[#B85C38]">
+                <span className="text-xs font-semibold text-[#D48262]">
                   On-Device Message Parser
                 </span>
-                <h2 className="text-lg font-display font-extrabold text-[#292725]">
+                <h2 className="text-lg font-display font-extrabold text-[#DED6CA]">
                   Parse Bank SMS or UPI Notification
                 </h2>
               </div>
-              <span className="text-[11px] font-mono-num bg-[#F5EBDD] px-3 py-1 rounded-full border border-[#292725]/10 text-[#4A4642]">
+              <span className="text-[11px] font-mono-num bg-[#181614] px-3 py-1 rounded-full border border-[#DED6CA]/12 text-[#B3AAA0]">
                 Extracts ₹ Amount · Merchant · Method · UTR · Category
               </span>
             </div>
 
-            <p className="text-xs text-[#4A4642]">
+            <p className="text-xs text-[#B3AAA0]">
               Paste a bank transaction alert or UPI payment notification below to extract structured
               details, prevent duplicates, and automatically block OTP or sensitive security
               messages.
@@ -640,7 +702,7 @@ class FomoTransactionNotificationService : NotificationListenerService() {
           <form onSubmit={handleSimulateDetection} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#292725] mb-1">
+                <label className="block text-xs font-semibold text-[#DED6CA] mb-1">
                   Source App / SMS Sender
                 </label>
                 <input
@@ -648,11 +710,11 @@ class FomoTransactionNotificationService : NotificationListenerService() {
                   value={customSourceApp}
                   onChange={(e) => setCustomSourceApp(e.target.value)}
                   placeholder="e.g. HDFC Bank SMS, Google Pay"
-                  className="w-full px-3.5 py-2.5 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-xs text-[#292725] focus:outline-none focus:border-[#B85C38]"
+                  className="w-full px-3.5 py-2.5 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-xs text-[#DED6CA] placeholder:text-[#948C82] focus:outline-none focus:border-[#D48262]"
                 />
               </div>
               <div className="flex items-end">
-                <div className="w-full p-2.5 rounded-2xl bg-[#EADBC8]/60 border border-[#292725]/10 text-[11px] text-[#4A4642]">
+                <div className="w-full p-2.5 rounded-2xl bg-[#2A2622] border border-[#DED6CA]/12 text-[11px] text-[#B3AAA0]">
                   Duplicate Guard active: identical UTR reference numbers or same-day merchant
                   amounts are automatically prevented.
                 </div>
@@ -662,7 +724,7 @@ class FomoTransactionNotificationService : NotificationListenerService() {
             <div>
               <label
                 htmlFor="simulated-sms-input"
-                className="block text-xs font-semibold text-[#292725] mb-1"
+                className="block text-xs font-semibold text-[#DED6CA] mb-1"
               >
                 Bank SMS or UPI Notification Text
               </label>
@@ -672,13 +734,13 @@ class FomoTransactionNotificationService : NotificationListenerService() {
                 value={customMessage}
                 onChange={(e) => setCustomMessage(e.target.value)}
                 placeholder="Paste a bank debit/credit SMS or UPI payment alert here..."
-                className="w-full p-3.5 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-xs font-mono-num text-[#292725] focus:outline-none focus:border-[#B85C38]"
+                className="w-full p-3.5 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-xs font-mono-num text-[#DED6CA] placeholder:text-[#948C82] focus:outline-none focus:border-[#D48262]"
               />
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-[11px] text-[#78716A] flex items-center gap-1.5">
-                <EyeOff className="w-3.5 h-3.5 text-[#B85C38]" />
+              <span className="text-[11px] text-[#948C82] flex items-center gap-1.5">
+                <EyeOff className="w-3.5 h-3.5 text-[#D48262]" />
                 <span>OTPs & personal texts are rejected before database storage</span>
               </span>
 
@@ -686,7 +748,7 @@ class FomoTransactionNotificationService : NotificationListenerService() {
                 type="submit"
                 data-testid="simulate-detection-btn"
                 disabled={isSimulating || !settings.enabled || !customMessage.trim()}
-                className="px-5 py-2.5 rounded-full bg-[#B85C38] hover:bg-[#9B492A] disabled:opacity-50 text-[#FAF5EE] text-xs font-display font-bold flex items-center gap-2 transition-colors cursor-pointer"
+                className="px-5 py-2.5 rounded-full bg-[#A35233] hover:bg-[#8C452A] disabled:opacity-50 text-[#F0E9DF] text-xs font-display font-bold flex items-center gap-2 transition-colors cursor-pointer"
               >
                 <Sparkles className="w-4 h-4" />
                 <span>
@@ -699,13 +761,13 @@ class FomoTransactionNotificationService : NotificationListenerService() {
       </div>
 
       {/* Detected Transactions Queue: Pending Review | Previously Confirmed | Ignored */}
-      <div className="bg-[#FAF5EE] rounded-[32px] p-6 sm:p-7 border border-[#292725]/10 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#292725]/10 pb-4">
+      <div className="bg-[#201E1B] rounded-[32px] p-6 sm:p-7 border border-[#DED6CA]/10 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DED6CA]/10 pb-4">
           <div>
-            <h2 className="text-xl font-display font-extrabold text-[#292725]">
+            <h2 className="text-xl font-display font-extrabold text-[#DED6CA]">
               Detected Transactions Queue
             </h2>
-            <p className="text-xs text-[#78716A]">
+            <p className="text-xs text-[#948C82]">
               Review extracted details, edit suggested categories, and confirm to update your FOMO
               ledger
             </p>
@@ -719,8 +781,8 @@ class FomoTransactionNotificationService : NotificationListenerService() {
               data-testid="tab-pending-detections"
               className={`px-4 py-2 rounded-full text-xs font-display font-bold transition-colors cursor-pointer ${
                 activeTab === 'pending'
-                  ? 'bg-[#B85C38] text-[#FAF5EE]'
-                  : 'bg-[#F5EBDD] text-[#292725] hover:bg-[#EADBC8]'
+                  ? 'bg-[#A35233] text-[#F0E9DF]'
+                  : 'bg-[#2A2622] text-[#DED6CA] hover:bg-[#35302B]'
               }`}
             >
               Awaiting Confirmation ({pendingList.length})
@@ -732,8 +794,8 @@ class FomoTransactionNotificationService : NotificationListenerService() {
               data-testid="tab-confirmed-detections"
               className={`px-4 py-2 rounded-full text-xs font-display font-bold transition-colors cursor-pointer ${
                 activeTab === 'confirmed'
-                  ? 'bg-[#2F6F4E] text-[#FAF5EE]'
-                  : 'bg-[#F5EBDD] text-[#292725] hover:bg-[#EADBC8]'
+                  ? 'bg-[#2B6145] text-[#EEF2EE]'
+                  : 'bg-[#2A2622] text-[#DED6CA] hover:bg-[#35302B]'
               }`}
             >
               Previously Confirmed ({confirmedList.length})
@@ -745,8 +807,8 @@ class FomoTransactionNotificationService : NotificationListenerService() {
               data-testid="tab-ignored-detections"
               className={`px-4 py-2 rounded-full text-xs font-display font-bold transition-colors cursor-pointer ${
                 activeTab === 'ignored'
-                  ? 'bg-[#292725] text-[#FAF5EE]'
-                  : 'bg-[#F5EBDD] text-[#292725] hover:bg-[#EADBC8]'
+                  ? 'bg-[#35302B] text-[#DED6CA] border border-[#DED6CA]/20'
+                  : 'bg-[#2A2622] text-[#DED6CA] hover:bg-[#35302B]'
               }`}
             >
               Ignored ({ignoredList.length})
@@ -764,7 +826,7 @@ class FomoTransactionNotificationService : NotificationListenerService() {
                 <div
                   key={tx.id}
                   data-testid={`detected-tx-card-${tx.id}`}
-                  className="p-5 rounded-3xl bg-[#F5EBDD] border border-[#292725]/10 flex flex-col lg:flex-row lg:items-center justify-between gap-5"
+                  className="p-5 rounded-3xl bg-[#181614] border border-[#DED6CA]/10 flex flex-col lg:flex-row lg:items-center justify-between gap-5"
                 >
                   <div className="space-y-2.5 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -775,23 +837,23 @@ class FomoTransactionNotificationService : NotificationListenerService() {
                         <span>{badge.label}</span>
                       </span>
 
-                      <span className="px-3 py-1 rounded-full bg-[#FAF5EE] text-[#292725] text-xs font-semibold border border-[#292725]/10">
-                        Category: <strong className="text-[#B85C38]">{tx.suggested_category}</strong>
+                      <span className="px-3 py-1 rounded-full bg-[#201E1B] text-[#DED6CA] text-xs font-semibold border border-[#DED6CA]/12">
+                        Category: <strong className="text-[#D48262]">{tx.suggested_category}</strong>
                       </span>
 
-                      <span className="px-2.5 py-1 rounded-full bg-[#EADBC8] text-[#292725] text-[11px] font-mono-num font-semibold">
+                      <span className="px-2.5 py-1 rounded-full bg-[#2A2622] text-[#DED6CA] text-[11px] font-mono-num font-semibold">
                         {tx.payment_method}
                       </span>
                     </div>
 
                     <div className="flex flex-wrap items-baseline justify-between gap-4">
                       <div>
-                        <h3 className="text-lg font-display font-extrabold text-[#292725]">
+                        <h3 className="text-lg font-display font-extrabold text-[#DED6CA]">
                           {tx.merchant_or_sender}
                         </h3>
-                        <p className="text-xs text-[#4A4642]">
+                        <p className="text-xs text-[#948C82]">
                           {formatIndianDate(tx.transaction_date)} ({tx.transaction_datetime}) · Ref/UTR:{' '}
-                          <span className="font-mono-num font-semibold text-[#292725]">
+                          <span className="font-mono-num font-semibold text-[#DED6CA]">
                             {tx.reference_id}
                           </span>{' '}
                           · Source: {tx.source_app}
@@ -800,7 +862,7 @@ class FomoTransactionNotificationService : NotificationListenerService() {
 
                       <p
                         className={`text-2xl font-display font-extrabold font-mono-num ${
-                          tx.direction === 'outgoing' ? 'text-[#B93829]' : 'text-[#2F6F4E]'
+                          tx.direction === 'outgoing' ? 'text-[#DF7366]' : 'text-[#63A681]'
                         }`}
                       >
                         {tx.direction === 'outgoing' ? '-' : '+'}
@@ -808,8 +870,8 @@ class FomoTransactionNotificationService : NotificationListenerService() {
                       </p>
                     </div>
 
-                    <div className="p-2.5 rounded-xl bg-[#FAF5EE] border border-[#292725]/10 text-[11px] font-mono-num text-[#4A4642] flex items-center gap-2">
-                      <MessageSquare className="w-3.5 h-3.5 text-[#B85C38] shrink-0" />
+                    <div className="p-2.5 rounded-xl bg-[#201E1B] border border-[#DED6CA]/10 text-[11px] font-mono-num text-[#B3AAA0] flex items-center gap-2">
+                      <MessageSquare className="w-3.5 h-3.5 text-[#D48262] shrink-0" />
                       <span className="truncate">{tx.sanitized_snippet}</span>
                     </div>
                   </div>
@@ -822,7 +884,7 @@ class FomoTransactionNotificationService : NotificationListenerService() {
                         data-testid={`confirm-detected-btn-${tx.id}`}
                         disabled={processingId === tx.id}
                         onClick={() => handleConfirmTransaction(tx)}
-                        className="px-4 py-2.5 rounded-2xl bg-[#2F6F4E] hover:bg-[#25583E] text-[#FAF5EE] text-xs font-display font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        className="px-4 py-2.5 rounded-2xl bg-[#2B6145] hover:bg-[#235039] text-[#EEF2EE] text-xs font-display font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Check className="w-4 h-4" />
                         <span>
@@ -835,7 +897,7 @@ class FomoTransactionNotificationService : NotificationListenerService() {
                           type="button"
                           data-testid={`edit-detected-btn-${tx.id}`}
                           onClick={() => openEditModal(tx)}
-                          className="px-3 py-2 rounded-xl bg-[#FAF5EE] hover:bg-[#EADBC8] text-[#292725] border border-[#292725]/15 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
+                          className="px-3 py-2 rounded-xl bg-[#2A2622] hover:bg-[#35302B] text-[#DED6CA] border border-[#DED6CA]/15 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                           <span>Edit</span>
@@ -846,7 +908,7 @@ class FomoTransactionNotificationService : NotificationListenerService() {
                           data-testid={`ignore-detected-btn-${tx.id}`}
                           disabled={processingId === tx.id}
                           onClick={() => handleIgnoreTransaction(tx)}
-                          className="px-3 py-2 rounded-xl bg-[#FAF5EE] hover:bg-[#B93829]/15 text-[#B93829] border border-[#B93829]/20 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
+                          className="px-3 py-2 rounded-xl bg-[#9E3529]/20 hover:bg-[#9E3529]/30 text-[#DF7366] border border-[#DF7366]/20 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
                         >
                           <X className="w-3.5 h-3.5" />
                           <span>Ignore</span>
@@ -855,7 +917,7 @@ class FomoTransactionNotificationService : NotificationListenerService() {
                     </div>
                   ) : tx.status === 'confirmed' ? (
                     <div className="flex flex-col items-end justify-center gap-2 shrink-0">
-                      <span className="px-3.5 py-1.5 rounded-full bg-[#2F6F4E]/15 text-[#2F6F4E] text-xs font-display font-bold flex items-center gap-1.5">
+                      <span className="px-3.5 py-1.5 rounded-full bg-[#2B6145]/20 text-[#63A681] text-xs font-display font-bold flex items-center gap-1.5">
                         <CheckCircle2 className="w-4 h-4" />
                         <span>
                           Saved to {tx.linked_record_type === 'expense' ? 'Expenses' : 'Income'}
@@ -866,14 +928,14 @@ class FomoTransactionNotificationService : NotificationListenerService() {
                         onClick={() =>
                           onNavigate(tx.linked_record_type === 'expense' ? 'expenses' : 'income')
                         }
-                        className="text-xs font-semibold text-[#B85C38] hover:underline cursor-pointer"
+                        className="text-xs font-semibold text-[#D48262] hover:underline cursor-pointer"
                       >
                         View in Ledger →
                       </button>
                     </div>
                   ) : (
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="px-3 py-1.5 rounded-full bg-[#292725]/10 text-[#4A4642] text-xs font-semibold">
+                      <span className="px-3 py-1.5 rounded-full bg-[#2A2622] text-[#948C82] text-xs font-semibold">
                         Ignored · Not Recorded
                       </span>
                     </div>
@@ -883,15 +945,15 @@ class FomoTransactionNotificationService : NotificationListenerService() {
             })}
           </div>
         ) : (
-          <div className="p-10 text-center rounded-3xl bg-[#F5EBDD] space-y-2">
-            <p className="text-base font-display font-bold text-[#292725]">
+          <div className="p-10 text-center rounded-3xl bg-[#181614] border border-[#DED6CA]/10 space-y-2">
+            <p className="text-base font-display font-bold text-[#DED6CA]">
               {activeTab === 'pending'
                 ? 'No pending detected transactions'
                 : activeTab === 'confirmed'
                 ? 'No confirmed smart transactions yet'
                 : 'No ignored transactions'}
             </p>
-            <p className="text-xs text-[#78716A] max-w-md mx-auto">
+            <p className="text-xs text-[#948C82] max-w-md mx-auto">
               {activeTab === 'pending'
                 ? 'Paste a bank SMS or UPI notification above or sync via the Android Companion service to review detected transactions.'
                 : 'Confirm a pending transaction to automatically add it to your income or expense ledger.'}
@@ -905,22 +967,22 @@ class FomoTransactionNotificationService : NotificationListenerService() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 bg-[#292725]/60 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0C0B0A]/75 backdrop-blur-sm flex items-center justify-center p-4"
         >
-          <div className="bg-[#FAF5EE] w-full max-w-lg rounded-[32px] p-6 sm:p-7 border border-[#292725]/15 shadow-2xl space-y-5">
+          <div className="bg-[#201E1B] w-full max-w-lg rounded-[32px] p-6 sm:p-7 border border-[#DED6CA]/15 shadow-2xl space-y-5">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-xs font-semibold text-[#B85C38]">
+                <span className="text-xs font-semibold text-[#D48262]">
                   Review & Customize Before Saving
                 </span>
-                <h3 className="text-xl font-display font-extrabold text-[#292725]">
+                <h3 className="text-xl font-display font-extrabold text-[#DED6CA]">
                   Edit Detected Transaction
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingTx(null)}
-                className="p-2 rounded-full bg-[#F5EBDD] text-[#292725] cursor-pointer"
+                className="p-2 rounded-full bg-[#2A2622] hover:bg-[#35302B] text-[#DED6CA] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -929,7 +991,7 @@ class FomoTransactionNotificationService : NotificationListenerService() {
             <form onSubmit={handleSaveEditedAndConfirm} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-semibold text-[#292725] mb-1">
+                  <label className="block text-xs font-semibold text-[#DED6CA] mb-1">
                     Transaction Type
                   </label>
                   <select
@@ -939,7 +1001,7 @@ class FomoTransactionNotificationService : NotificationListenerService() {
                         e.target.value as DetectedTransactionDirection
                       )
                     }
-                    className="w-full px-3.5 py-2.5 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-xs text-[#292725]"
+                    className="w-full px-3.5 py-2.5 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-xs text-[#DED6CA] focus:outline-none focus:border-[#D48262]"
                   >
                     <option value="outgoing">Outgoing Payment (Expense)</option>
                     <option value="incoming">Incoming Payment (Income)</option>
@@ -948,7 +1010,7 @@ class FomoTransactionNotificationService : NotificationListenerService() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#292725] mb-1">
+                  <label className="block text-xs font-semibold text-[#DED6CA] mb-1">
                     Amount (₹ INR)
                   </label>
                   <input
@@ -958,14 +1020,14 @@ class FomoTransactionNotificationService : NotificationListenerService() {
                     required
                     value={editAmount}
                     onChange={(e) => setEditAmount(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-xs font-mono-num font-bold text-[#292725]"
+                    className="w-full px-3.5 py-2.5 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-xs font-mono-num font-bold text-[#DED6CA] focus:outline-none focus:border-[#D48262]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-semibold text-[#292725] mb-1">
+                  <label className="block text-xs font-semibold text-[#DED6CA] mb-1">
                     Merchant or Recipient
                   </label>
                   <input
@@ -973,18 +1035,18 @@ class FomoTransactionNotificationService : NotificationListenerService() {
                     required
                     value={editMerchant}
                     onChange={(e) => setEditMerchant(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-xs text-[#292725]"
+                    className="w-full px-3.5 py-2.5 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-xs text-[#DED6CA] focus:outline-none focus:border-[#D48262]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#292725] mb-1">
+                  <label className="block text-xs font-semibold text-[#DED6CA] mb-1">
                     Category ({editDirection === 'outgoing' ? 'Expense' : 'Income'})
                   </label>
                   <select
                     value={editCategory}
                     onChange={(e) => setEditCategory(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-xs text-[#292725]"
+                    className="w-full px-3.5 py-2.5 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-xs text-[#DED6CA] focus:outline-none focus:border-[#D48262]"
                   >
                     {(editDirection === 'outgoing'
                       ? EXPENSE_CATEGORIES
@@ -1000,7 +1062,7 @@ class FomoTransactionNotificationService : NotificationListenerService() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-semibold text-[#292725] mb-1">
+                  <label className="block text-xs font-semibold text-[#DED6CA] mb-1">
                     Transaction Date
                   </label>
                   <input
@@ -1008,19 +1070,19 @@ class FomoTransactionNotificationService : NotificationListenerService() {
                     required
                     value={editDate}
                     onChange={(e) => setEditDate(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-xs text-[#292725]"
+                    className="w-full px-3.5 py-2.5 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-xs text-[#DED6CA] focus:outline-none focus:border-[#D48262]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#292725] mb-1">
+                  <label className="block text-xs font-semibold text-[#DED6CA] mb-1">
                     Ledger Note / Reference
                   </label>
                   <input
                     type="text"
                     value={editDescription}
                     onChange={(e) => setEditDescription(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-xs text-[#292725]"
+                    className="w-full px-3.5 py-2.5 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-xs text-[#DED6CA] focus:outline-none focus:border-[#D48262]"
                   />
                 </div>
               </div>
@@ -1029,13 +1091,13 @@ class FomoTransactionNotificationService : NotificationListenerService() {
                 <button
                   type="button"
                   onClick={() => setEditingTx(null)}
-                  className="px-4 py-2.5 rounded-full bg-[#F5EBDD] text-[#292725] text-xs font-semibold cursor-pointer"
+                  className="px-4 py-2.5 rounded-full bg-[#2A2622] hover:bg-[#35302B] text-[#DED6CA] border border-[#DED6CA]/12 text-xs font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-full bg-[#2F6F4E] hover:bg-[#25583E] text-[#FAF5EE] text-xs font-display font-bold flex items-center gap-1.5 cursor-pointer"
+                  className="px-5 py-2.5 rounded-full bg-[#2B6145] hover:bg-[#235039] text-[#EEF2EE] text-xs font-display font-bold flex items-center gap-1.5 cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
                   <span>Confirm & Save to Ledger</span>
@@ -1044,6 +1106,8 @@ class FomoTransactionNotificationService : NotificationListenerService() {
             </form>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

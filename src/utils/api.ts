@@ -33,6 +33,8 @@ import {
   DetectedTransactionRecord,
   ExpenseRecord,
   GovernmentSchemeRecord,
+  HouseholdMemberRecord,
+  HouseholdRecord,
   IncomeRecord,
   RecurringExecutionMode,
   RecurringFrequency,
@@ -41,6 +43,9 @@ import {
   RecurringRuleStatus,
   SavingsGoalRecord,
   SmartDetectionSettings,
+  SplitExpenseRecord,
+  SplitParticipant,
+  StatementCandidateRow,
   UserProfile,
 } from '../types/finance';
 import { buildDashboardSummary } from './financeCalculations';
@@ -138,6 +143,7 @@ function mapUserDocToProfile(
     preferred_currency: 'INR',
     occupation: String(data.occupation || 'Working Professional'),
     family_size: Math.min(20, Math.max(1, Number(data.family_size) || 1)),
+    active_household_id: data.active_household_id ? String(data.active_household_id) : null,
     notification_preferences: {
       budget_alerts:
         rawNotifs.budget_alerts !== undefined ? Boolean(rawNotifs.budget_alerts) : true,
@@ -188,7 +194,7 @@ async function listUserCollection(uid: string, subcollection: string) {
   const path = `users/${uid}/${subcollection}`;
   try {
     const colRef = collection(db, 'users', uid, subcollection);
-    const q = query(colRef, where('userId', '==', uid), limit(200));
+    const q = query(colRef, where('userId', '==', uid), limit(250));
     const snap = await getDocs(q);
     return snap.docs.map((d) => ({
       id: d.id,
@@ -197,6 +203,30 @@ async function listUserCollection(uid: string, subcollection: string) {
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, path);
   }
+}
+
+async function listHouseholdCollection(householdId: string, subcollection: string) {
+  const path = `households/${householdId}/${subcollection}`;
+  try {
+    const colRef = collection(db, 'households', householdId, subcollection);
+    const q = query(colRef, where('householdId', '==', householdId), limit(250));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({
+      id: d.id,
+      data: d.data() as Record<string, unknown>,
+    }));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, path);
+  }
+}
+
+function generateInviteCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let suffix = '';
+  for (let i = 0; i < 6; i += 1) {
+    suffix += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return `FM-${suffix}`;
 }
 
 export const fomoApi = {
@@ -258,6 +288,106 @@ export const fomoApi = {
   // ============================================================================
   // 2. LOAD COMPLETE USER WORKSPACE FROM FIRESTORE
   // ============================================================================
+  loadHouseholdWorkspace: async (
+    householdId: string,
+    schemesCache?: GovernmentSchemeRecord[]
+  ): Promise<{
+    household: HouseholdRecord;
+    members: HouseholdMemberRecord[];
+    incomes: IncomeRecord[];
+    expenses: ExpenseRecord[];
+    budgets: BudgetRecord[];
+    dashboard: DashboardSummary;
+  }> => {
+    const hhRef = doc(db, 'households', householdId);
+    const hhSnap = await getDoc(hhRef);
+    if (!hhSnap.exists()) {
+      throw new Error('Household space no longer exists or access was revoked.');
+    }
+    const hhData = hhSnap.data() as Record<string, unknown>;
+    const household: HouseholdRecord = {
+      id: hhSnap.id,
+      name: String(hhData.name || 'Family Household'),
+      invite_code: String(hhData.invite_code || ''),
+      owner_uid: String(hhData.owner_uid || ''),
+      created_at: toIsoString(hhData.createdAt),
+    };
+
+    const [rawMembers, rawIncomes, rawExpenses, rawBudgets, schemes] = await Promise.all([
+      listHouseholdCollection(householdId, 'members'),
+      listHouseholdCollection(householdId, 'incomes'),
+      listHouseholdCollection(householdId, 'expenses'),
+      listHouseholdCollection(householdId, 'budgets'),
+      schemesCache ? Promise.resolve(schemesCache) : fetchPublicSchemes(),
+    ]);
+
+    const members: HouseholdMemberRecord[] = rawMembers
+      .map(({ id, data }) => ({
+        uid: String(data.uid || id),
+        household_id: householdId,
+        name: String(data.name || 'Member'),
+        email: String(data.email || ''),
+        role: (String(data.role || 'member') === 'owner' ? 'owner' : 'member') as 'owner' | 'member',
+        joined_at: toIsoString(data.joinedAt),
+      }))
+      .sort((a, b) => (a.role === b.role ? a.name.localeCompare(b.name) : a.role === 'owner' ? -1 : 1));
+
+    const incomes: IncomeRecord[] = rawIncomes
+      .map(({ id, data }) => ({
+        id,
+        user_id: String(data.added_by_uid || ''),
+        added_by_uid: String(data.added_by_uid || ''),
+        added_by_name: String(data.added_by_name || 'Member'),
+        amount: Number(data.amount || 0),
+        category: String(data.category || 'Other income'),
+        description: String(data.description || ''),
+        transaction_date: String(data.transaction_date || ''),
+        statement_ref: data.statement_ref ? String(data.statement_ref) : null,
+        created_at: toIsoString(data.createdAt),
+      }))
+      .sort((a, b) => b.transaction_date.localeCompare(a.transaction_date));
+
+    const expenses: ExpenseRecord[] = rawExpenses
+      .map(({ id, data }) => ({
+        id,
+        user_id: String(data.added_by_uid || ''),
+        added_by_uid: String(data.added_by_uid || ''),
+        added_by_name: String(data.added_by_name || 'Member'),
+        amount: Number(data.amount || 0),
+        category: String(data.category || 'Other expenses'),
+        description: String(data.description || ''),
+        transaction_date: String(data.transaction_date || ''),
+        statement_ref: data.statement_ref ? String(data.statement_ref) : null,
+        created_at: toIsoString(data.createdAt),
+      }))
+      .sort((a, b) => b.transaction_date.localeCompare(a.transaction_date));
+
+    const budgets: BudgetRecord[] = rawBudgets
+      .map(({ id, data }) => ({
+        id,
+        user_id: String(data.added_by_uid || ''),
+        added_by_uid: String(data.added_by_uid || ''),
+        added_by_name: String(data.added_by_name || 'Member'),
+        category: String(data.category || 'Overall'),
+        allocated_amount: Number(data.allocated_amount || 0),
+        month: Number(data.month || new Date().getMonth() + 1),
+        year: Number(data.year || new Date().getFullYear()),
+        created_at: toIsoString(data.createdAt),
+      }))
+      .sort((a, b) => b.year - a.year || b.month - a.month || a.category.localeCompare(b.category));
+
+    const dashboard = buildDashboardSummary(incomes, expenses, budgets, [], schemes);
+
+    return {
+      household,
+      members,
+      incomes,
+      expenses,
+      budgets,
+      dashboard,
+    };
+  },
+
   loadAllUserData: async (
     uid: string
   ): Promise<{
@@ -271,32 +401,52 @@ export const fomoApi = {
     detectedTransactions: DetectedTransactionRecord[];
     recurringRules: RecurringRuleRecord[];
     autoPostedSummary: AutoPostedRecurringSummaryItem[];
+    splitExpenses: SplitExpenseRecord[];
+    householdWorkspace: {
+      household: HouseholdRecord;
+      members: HouseholdMemberRecord[];
+      incomes: IncomeRecord[];
+      expenses: ExpenseRecord[];
+      budgets: BudgetRecord[];
+      dashboard: DashboardSummary;
+    } | null;
   }> => {
     const userPath = `users/${uid}`;
     let smartSettings = { ...DEFAULT_SMART_SETTINGS };
+    let activeHouseholdId: string | null = null;
 
     try {
       const userSnap = await getDoc(doc(db, 'users', uid));
       if (userSnap.exists()) {
-        smartSettings = mapUserDocToProfile(
-          uid,
-          userSnap.data() as Record<string, unknown>
-        ).smartSettings;
+        const userData = userSnap.data() as Record<string, unknown>;
+        smartSettings = mapUserDocToProfile(uid, userData).smartSettings;
+        activeHouseholdId = userData.active_household_id
+          ? String(userData.active_household_id)
+          : null;
       }
     } catch (err) {
       handleFirestoreError(err, OperationType.GET, userPath);
     }
 
-    let [rawIncomes, rawExpenses, rawBudgets, rawGoals, rawDetected, rawRecurring, schemes] =
-      await Promise.all([
-        listUserCollection(uid, 'incomes'),
-        listUserCollection(uid, 'expenses'),
-        listUserCollection(uid, 'budgets'),
-        listUserCollection(uid, 'goals'),
-        listUserCollection(uid, 'detected_transactions'),
-        listUserCollection(uid, 'recurring_rules'),
-        fetchPublicSchemes(),
-      ]);
+    let [
+      rawIncomes,
+      rawExpenses,
+      rawBudgets,
+      rawGoals,
+      rawDetected,
+      rawRecurring,
+      rawSplits,
+      schemes,
+    ] = await Promise.all([
+      listUserCollection(uid, 'incomes'),
+      listUserCollection(uid, 'expenses'),
+      listUserCollection(uid, 'budgets'),
+      listUserCollection(uid, 'goals'),
+      listUserCollection(uid, 'detected_transactions'),
+      listUserCollection(uid, 'recurring_rules'),
+      listUserCollection(uid, 'split_expenses'),
+      fetchPublicSchemes(),
+    ]);
 
     const mapRule = ({ id, data }: { id: string; data: Record<string, unknown> }): RecurringRuleRecord => ({
       id,
@@ -440,6 +590,7 @@ export const fomoApi = {
         description: String(data.description || ''),
         transaction_date: String(data.transaction_date || ''),
         recurring_rule_id: data.recurring_rule_id ? String(data.recurring_rule_id) : null,
+        statement_ref: data.statement_ref ? String(data.statement_ref) : null,
         created_at: toIsoString(data.createdAt),
       }))
       .sort((a, b) => b.transaction_date.localeCompare(a.transaction_date));
@@ -453,6 +604,7 @@ export const fomoApi = {
         description: String(data.description || ''),
         transaction_date: String(data.transaction_date || ''),
         recurring_rule_id: data.recurring_rule_id ? String(data.recurring_rule_id) : null,
+        statement_ref: data.statement_ref ? String(data.statement_ref) : null,
         created_at: toIsoString(data.createdAt),
       }))
       .sort((a, b) => b.transaction_date.localeCompare(a.transaction_date));
@@ -504,6 +656,66 @@ export const fomoApi = {
       }))
       .sort((a, b) => b.created_at.localeCompare(a.created_at));
 
+    const splitExpenses: SplitExpenseRecord[] = rawSplits
+      .map(({ id, data }) => ({
+        id,
+        user_id: uid,
+        title: String(data.title || 'Shared Expense'),
+        total_amount: Number(data.total_amount || 0),
+        my_share_amount: Number(data.my_share_amount || 0),
+        category: String(data.category || 'Other expenses'),
+        transaction_date: String(data.transaction_date || getLocalTodayIso()),
+        paid_by: (String(data.paid_by || 'you') === 'other' ? 'other' : 'you') as 'you' | 'other',
+        payer_name: String(data.payer_name || 'You'),
+        split_type: (String(data.split_type || 'equal') === 'exact' ? 'exact' : 'equal') as
+          | 'equal'
+          | 'exact',
+        participants: Array.isArray(data.participants)
+          ? data.participants.slice(0, 10).map((p: unknown) => {
+              const obj = (p || {}) as Record<string, unknown>;
+              return {
+                name: String(obj.name || 'Friend'),
+                share_amount: Number(obj.share_amount || 0),
+                settled: Boolean(obj.settled),
+                settled_at: obj.settled_at ? String(obj.settled_at) : null,
+              };
+            })
+          : [],
+        include_my_share_in_expenses: Boolean(data.include_my_share_in_expenses),
+        linked_expense_id: data.linked_expense_id ? String(data.linked_expense_id) : null,
+        status: (String(data.status || 'open') === 'settled' ? 'settled' : 'open') as
+          | 'open'
+          | 'settled',
+        notes: String(data.notes || ''),
+        created_at: toIsoString(data.createdAt),
+      }))
+      .sort((a, b) => b.transaction_date.localeCompare(a.transaction_date));
+
+    let householdWorkspace: {
+      household: HouseholdRecord;
+      members: HouseholdMemberRecord[];
+      incomes: IncomeRecord[];
+      expenses: ExpenseRecord[];
+      budgets: BudgetRecord[];
+      dashboard: DashboardSummary;
+    } | null = null;
+
+    if (activeHouseholdId) {
+      try {
+        householdWorkspace = await fomoApi.loadHouseholdWorkspace(activeHouseholdId, schemes);
+      } catch (err) {
+        console.warn('Clearing unavailable active household membership:', err);
+        try {
+          await updateDoc(doc(db, 'users', uid), {
+            active_household_id: null,
+            updatedAt: serverTimestamp(),
+          });
+        } catch {
+          // ignore cleanup failure
+        }
+      }
+    }
+
     const dashboard = buildDashboardSummary(incomes, expenses, budgets, goals, schemes);
 
     return {
@@ -517,6 +729,8 @@ export const fomoApi = {
       detectedTransactions,
       recurringRules,
       autoPostedSummary,
+      splitExpenses,
+      householdWorkspace,
     };
   },
 
@@ -1520,6 +1734,621 @@ export const fomoApi = {
     } catch (err) {
       handleFirestoreError(err, OperationType.DELETE, path);
     }
+  },
+
+  // ============================================================================
+  // 8C. SHARED HOUSEHOLD SPACES, LEDGERS & BUDGETS
+  // ============================================================================
+  createHousehold: async (payload: {
+    name: string;
+    userProfile: UserProfile;
+  }): Promise<{ householdId: string; inviteCode: string }> => {
+    const uid = requireCurrentUid();
+    const cleanName = clampString(payload.name, 2, 80, 'My Family Household');
+    const inviteCode = generateInviteCode();
+    const hhRef = doc(collection(db, 'households'));
+    const inviteRef = doc(db, 'household_invites', inviteCode);
+    const memberRef = doc(db, 'households', hhRef.id, 'members', uid);
+    const userRef = doc(db, 'users', uid);
+
+    try {
+      const batch = writeBatch(db);
+      batch.set(hhRef, {
+        id: hhRef.id,
+        name: cleanName,
+        invite_code: inviteCode,
+        owner_uid: uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      batch.set(inviteRef, {
+        invite_code: inviteCode,
+        householdId: hhRef.id,
+        household_name: cleanName,
+        owner_uid: uid,
+        active: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      batch.set(memberRef, {
+        householdId: hhRef.id,
+        uid,
+        name: clampString(payload.userProfile.name, 2, 100, 'Owner'),
+        email: (payload.userProfile.email || auth.currentUser?.email || 'user@fomo.app').slice(0, 254),
+        role: 'owner',
+        joinedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      batch.update(userRef, {
+        active_household_id: hhRef.id,
+        updatedAt: serverTimestamp(),
+      });
+      await batch.commit();
+      return { householdId: hhRef.id, inviteCode };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `households/${hhRef.id}`);
+    }
+  },
+
+  joinHouseholdByCode: async (payload: {
+    inviteCode: string;
+    userProfile: UserProfile;
+  }): Promise<{ householdId: string; householdName: string }> => {
+    const uid = requireCurrentUid();
+    const normalized = payload.inviteCode
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9-]/g, '');
+    if (normalized.length < 6 || normalized.length > 16) {
+      throw new Error('Please enter a valid invite code (e.g., FM-XXXXXX).');
+    }
+
+    const invitePath = `household_invites/${normalized}`;
+    try {
+      const inviteSnap = await getDoc(doc(db, 'household_invites', normalized));
+      if (!inviteSnap.exists()) {
+        throw new Error('No household found for that invite code. Please check with your family owner.');
+      }
+      const inv = inviteSnap.data() as Record<string, unknown>;
+      if (!inv.active) {
+        throw new Error('This invite code is no longer active.');
+      }
+      const householdId = String(inv.householdId || '');
+      const householdName = String(inv.household_name || 'Family Household');
+
+      const memberRef = doc(db, 'households', householdId, 'members', uid);
+      const userRef = doc(db, 'users', uid);
+
+      const batch = writeBatch(db);
+      batch.set(memberRef, {
+        householdId,
+        uid,
+        name: clampString(payload.userProfile.name, 2, 100, 'Member'),
+        email: (payload.userProfile.email || auth.currentUser?.email || 'member@fomo.app').slice(0, 254),
+        role: 'member',
+        invite_code: normalized,
+        joinedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      batch.update(userRef, {
+        active_household_id: householdId,
+        updatedAt: serverTimestamp(),
+      });
+      await batch.commit();
+      return { householdId, householdName };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, invitePath);
+    }
+  },
+
+  renameHousehold: async (householdId: string, inviteCode: string, nextName: string): Promise<void> => {
+    requireCurrentUid();
+    const cleanName = clampString(nextName, 2, 80, 'Family Household');
+    const path = `households/${householdId}`;
+    try {
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'households', householdId), {
+        name: cleanName,
+        updatedAt: serverTimestamp(),
+      });
+      if (inviteCode) {
+        batch.update(doc(db, 'household_invites', inviteCode), {
+          household_name: cleanName,
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, path);
+    }
+  },
+
+  leaveHousehold: async (householdId: string): Promise<void> => {
+    const uid = requireCurrentUid();
+    const path = `households/${householdId}/members/${uid}`;
+    try {
+      const batch = writeBatch(db);
+      batch.delete(doc(db, 'households', householdId, 'members', uid));
+      batch.update(doc(db, 'users', uid), {
+        active_household_id: null,
+        updatedAt: serverTimestamp(),
+      });
+      await batch.commit();
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, path);
+    }
+  },
+
+  removeHouseholdMember: async (householdId: string, memberUid: string): Promise<void> => {
+    requireCurrentUid();
+    const path = `households/${householdId}/members/${memberUid}`;
+    try {
+      await deleteDoc(doc(db, 'households', householdId, 'members', memberUid));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, path);
+    }
+  },
+
+  addHouseholdIncome: async (
+    householdId: string,
+    actorName: string,
+    payload: {
+      amount: number;
+      category: string;
+      description: string;
+      transaction_date: string;
+    }
+  ): Promise<{ recordId: string }> => {
+    const uid = requireCurrentUid();
+    const colRef = collection(db, 'households', householdId, 'incomes');
+    const newRef = doc(colRef);
+    const path = `households/${householdId}/incomes/${newRef.id}`;
+    try {
+      const category = clampString(payload.category, 1, 60, 'Other income');
+      const description = clampString(payload.description, 1, 200, `${category} receipt`);
+      await setDoc(newRef, {
+        householdId,
+        added_by_uid: uid,
+        added_by_name: clampString(actorName, 1, 100, 'Member'),
+        amount: Math.min(1000000000, Math.max(0.01, Number(payload.amount))),
+        category,
+        description,
+        transaction_date: toValidDateString(payload.transaction_date),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      return { recordId: newRef.id };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, path);
+    }
+  },
+
+  updateHouseholdIncome: async (
+    householdId: string,
+    id: string,
+    payload: {
+      amount: number;
+      category: string;
+      description: string;
+      transaction_date: string;
+    }
+  ): Promise<void> => {
+    requireCurrentUid();
+    const path = `households/${householdId}/incomes/${id}`;
+    try {
+      const category = clampString(payload.category, 1, 60, 'Other income');
+      const description = clampString(payload.description, 1, 200, `${category} receipt`);
+      await updateDoc(doc(db, 'households', householdId, 'incomes', id), {
+        amount: Math.min(1000000000, Math.max(0.01, Number(payload.amount))),
+        category,
+        description,
+        transaction_date: toValidDateString(payload.transaction_date),
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, path);
+    }
+  },
+
+  deleteHouseholdIncome: async (householdId: string, id: string): Promise<void> => {
+    requireCurrentUid();
+    const path = `households/${householdId}/incomes/${id}`;
+    try {
+      await deleteDoc(doc(db, 'households', householdId, 'incomes', id));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, path);
+    }
+  },
+
+  addHouseholdExpense: async (
+    householdId: string,
+    actorName: string,
+    payload: {
+      amount: number;
+      category: string;
+      description: string;
+      transaction_date: string;
+    }
+  ): Promise<{ recordId: string }> => {
+    const uid = requireCurrentUid();
+    const colRef = collection(db, 'households', householdId, 'expenses');
+    const newRef = doc(colRef);
+    const path = `households/${householdId}/expenses/${newRef.id}`;
+    try {
+      const category = clampString(payload.category, 1, 60, 'Other expenses');
+      const description = clampString(payload.description, 1, 200, `${category} expense`);
+      await setDoc(newRef, {
+        householdId,
+        added_by_uid: uid,
+        added_by_name: clampString(actorName, 1, 100, 'Member'),
+        amount: Math.min(1000000000, Math.max(0.01, Number(payload.amount))),
+        category,
+        description,
+        transaction_date: toValidDateString(payload.transaction_date),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      return { recordId: newRef.id };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, path);
+    }
+  },
+
+  updateHouseholdExpense: async (
+    householdId: string,
+    id: string,
+    payload: {
+      amount: number;
+      category: string;
+      description: string;
+      transaction_date: string;
+    }
+  ): Promise<void> => {
+    requireCurrentUid();
+    const path = `households/${householdId}/expenses/${id}`;
+    try {
+      const category = clampString(payload.category, 1, 60, 'Other expenses');
+      const description = clampString(payload.description, 1, 200, `${category} expense`);
+      await updateDoc(doc(db, 'households', householdId, 'expenses', id), {
+        amount: Math.min(1000000000, Math.max(0.01, Number(payload.amount))),
+        category,
+        description,
+        transaction_date: toValidDateString(payload.transaction_date),
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, path);
+    }
+  },
+
+  deleteHouseholdExpense: async (householdId: string, id: string): Promise<void> => {
+    requireCurrentUid();
+    const path = `households/${householdId}/expenses/${id}`;
+    try {
+      await deleteDoc(doc(db, 'households', householdId, 'expenses', id));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, path);
+    }
+  },
+
+  saveHouseholdBudget: async (
+    householdId: string,
+    actorName: string,
+    payload: {
+      category: string;
+      allocated_amount: number;
+      month: number;
+      year: number;
+    }
+  ): Promise<void> => {
+    const uid = requireCurrentUid();
+    const cleanCat = clampString(payload.category, 1, 60, 'Overall');
+    const month = Math.min(12, Math.max(1, Math.round(Number(payload.month) || 1)));
+    const year = Math.min(2100, Math.max(2000, Math.round(Number(payload.year) || new Date().getFullYear())));
+    const amount = Math.min(1000000000, Math.max(0.01, Number(payload.allocated_amount)));
+    const slug = cleanCat.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'budget';
+    const docId = `hh_budget_${year}_${month}_${slug}`.slice(0, 128);
+    const budgetRef = doc(db, 'households', householdId, 'budgets', docId);
+    const path = `households/${householdId}/budgets/${docId}`;
+
+    try {
+      const existingSnap = await getDoc(budgetRef);
+      if (existingSnap.exists()) {
+        await updateDoc(budgetRef, {
+          category: cleanCat,
+          allocated_amount: amount,
+          added_by_uid: uid,
+          added_by_name: clampString(actorName, 1, 100, 'Member'),
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await setDoc(budgetRef, {
+          householdId,
+          added_by_uid: uid,
+          added_by_name: clampString(actorName, 1, 100, 'Member'),
+          category: cleanCat,
+          allocated_amount: amount,
+          month,
+          year,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, path);
+    }
+  },
+
+  deleteHouseholdBudget: async (householdId: string, id: string): Promise<void> => {
+    requireCurrentUid();
+    const path = `households/${householdId}/budgets/${id}`;
+    try {
+      await deleteDoc(doc(db, 'households', householdId, 'budgets', id));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, path);
+    }
+  },
+
+  // ============================================================================
+  // 8D. SPLIT EXPENSES & IOU LEDGER
+  // ============================================================================
+  addSplitExpense: async (payload: {
+    title: string;
+    total_amount: number;
+    my_share_amount: number;
+    category: string;
+    transaction_date: string;
+    paid_by: 'you' | 'other';
+    payer_name: string;
+    split_type: 'equal' | 'exact';
+    participants: SplitParticipant[];
+    include_my_share_in_expenses: boolean;
+    notes?: string;
+  }): Promise<{ splitId: string }> => {
+    const uid = requireCurrentUid();
+    const splitRef = doc(collection(db, 'users', uid, 'split_expenses'));
+    const path = `users/${uid}/split_expenses/${splitRef.id}`;
+
+    const cleanTitle = clampString(payload.title, 1, 140, 'Shared expense');
+    const cleanCategory = clampString(payload.category, 1, 60, 'Other expenses');
+    const cleanDate = toValidDateString(payload.transaction_date);
+    const totalAmt = Math.min(1000000000, Math.max(0.01, Number(payload.total_amount)));
+    const myShareAmt = Math.min(1000000000, Math.max(0, Number(payload.my_share_amount)));
+    const cleanParticipants = payload.participants.slice(0, 10).map((p) => ({
+      name: clampString(p.name, 1, 80, 'Friend'),
+      share_amount: Math.min(1000000000, Math.max(0, Number(p.share_amount || 0))),
+      settled: Boolean(p.settled),
+      settled_at: p.settled ? p.settled_at || getLocalTodayIso() : null,
+    }));
+
+    if (cleanParticipants.length === 0) {
+      throw new Error('Please add at least one person to split this expense with.');
+    }
+
+    const allSettled = cleanParticipants.every((p) => p.settled);
+    const shouldLinkExpense = Boolean(payload.include_my_share_in_expenses && myShareAmt > 0);
+    const linkedExpenseRef = shouldLinkExpense
+      ? doc(collection(db, 'users', uid, 'expenses'))
+      : null;
+
+    try {
+      const batch = writeBatch(db);
+      if (linkedExpenseRef) {
+        batch.set(linkedExpenseRef, {
+          userId: uid,
+          amount: myShareAmt,
+          category: cleanCategory,
+          description: clampString(`${cleanTitle} (My Split Share)`, 1, 200, cleanTitle),
+          transaction_date: cleanDate,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      batch.set(splitRef, {
+        userId: uid,
+        title: cleanTitle,
+        total_amount: totalAmt,
+        my_share_amount: myShareAmt,
+        category: cleanCategory,
+        transaction_date: cleanDate,
+        paid_by: payload.paid_by === 'other' ? 'other' : 'you',
+        payer_name: clampString(
+          payload.paid_by === 'you' ? 'You' : payload.payer_name,
+          1,
+          80,
+          'Friend'
+        ),
+        split_type: payload.split_type === 'exact' ? 'exact' : 'equal',
+        participants: cleanParticipants,
+        include_my_share_in_expenses: shouldLinkExpense,
+        linked_expense_id: linkedExpenseRef ? linkedExpenseRef.id : null,
+        status: allSettled ? 'settled' : 'open',
+        notes: (payload.notes || '').trim().slice(0, 240),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+
+      await batch.commit();
+      return { splitId: splitRef.id };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, path);
+    }
+  },
+
+  toggleSplitParticipantSettled: async (
+    splitId: string,
+    participantIndex: number
+  ): Promise<void> => {
+    const uid = requireCurrentUid();
+    const splitRef = doc(db, 'users', uid, 'split_expenses', splitId);
+    const path = `users/${uid}/split_expenses/${splitId}`;
+
+    try {
+      const snap = await getDoc(splitRef);
+      if (!snap.exists()) {
+        throw new Error('Split expense record not found.');
+      }
+      const data = snap.data() as Record<string, unknown>;
+      const rawParts = Array.isArray(data.participants) ? data.participants : [];
+      const updatedParts = rawParts.slice(0, 10).map((p, idx) => {
+        const obj = (p || {}) as Record<string, unknown>;
+        const prevSettled = Boolean(obj.settled);
+        const nextSettled = idx === participantIndex ? !prevSettled : prevSettled;
+        return {
+          name: clampString(String(obj.name || 'Friend'), 1, 80, 'Friend'),
+          share_amount: Math.min(1000000000, Math.max(0, Number(obj.share_amount || 0))),
+          settled: nextSettled,
+          settled_at: nextSettled ? String(obj.settled_at || getLocalTodayIso()) : null,
+        };
+      });
+
+      const allSettled = updatedParts.length > 0 && updatedParts.every((p) => p.settled);
+      await updateDoc(splitRef, {
+        participants: updatedParts,
+        status: allSettled ? 'settled' : 'open',
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, path);
+    }
+  },
+
+  settleAllForPerson: async (personName: string, splitRecords: SplitExpenseRecord[]): Promise<void> => {
+    const uid = requireCurrentUid();
+    const targetLower = personName.trim().toLowerCase();
+    const batch = writeBatch(db);
+    let hasUpdates = false;
+    const todayIso = getLocalTodayIso();
+
+    for (const rec of splitRecords) {
+      if (rec.status === 'settled') continue;
+      let touched = false;
+      const updatedParts = rec.participants.slice(0, 10).map((p) => {
+        if (!p.settled && (p.name.trim().toLowerCase() === targetLower || (rec.paid_by === 'other' && rec.payer_name.trim().toLowerCase() === targetLower))) {
+          touched = true;
+          return { ...p, settled: true, settled_at: todayIso };
+        }
+        return p;
+      });
+      if (touched) {
+        hasUpdates = true;
+        const allSettled = updatedParts.every((p) => p.settled);
+        batch.update(doc(db, 'users', uid, 'split_expenses', rec.id), {
+          participants: updatedParts,
+          status: allSettled ? 'settled' : 'open',
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+
+    if (hasUpdates) {
+      try {
+        await batch.commit();
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, `users/${uid}/split_expenses`);
+      }
+    }
+  },
+
+  deleteSplitExpense: async (splitId: string, linkedExpenseId?: string | null): Promise<void> => {
+    const uid = requireCurrentUid();
+    const path = `users/${uid}/split_expenses/${splitId}`;
+    try {
+      const batch = writeBatch(db);
+      batch.delete(doc(db, 'users', uid, 'split_expenses', splitId));
+      if (linkedExpenseId) {
+        batch.delete(doc(db, 'users', uid, 'expenses', linkedExpenseId));
+      }
+      await batch.commit();
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, path);
+    }
+  },
+
+  // ============================================================================
+  // 8E. BULK BANK / UPI STATEMENT IMPORT
+  // ============================================================================
+  bulkImportTransactions: async (payload: {
+    rows: StatementCandidateRow[];
+    target: 'personal' | 'household';
+    householdId?: string | null;
+    actorName?: string;
+  }): Promise<{ importedIncomeCount: number; importedExpenseCount: number }> => {
+    const uid = requireCurrentUid();
+    const selectedRows = payload.rows.filter((r) => r.selected && r.amount > 0);
+    if (selectedRows.length === 0) {
+      throw new Error('Please select at least one transaction to import.');
+    }
+
+    if (payload.target === 'household' && !payload.householdId) {
+      throw new Error('No active household found for shared import.');
+    }
+
+    const CHUNK_SIZE = 400;
+    let importedIncomeCount = 0;
+    let importedExpenseCount = 0;
+
+    for (let i = 0; i < selectedRows.length; i += CHUNK_SIZE) {
+      const slice = selectedRows.slice(i, i + CHUNK_SIZE);
+      const batch = writeBatch(db);
+
+      for (const row of slice) {
+        const isIncome = row.type === 'income';
+        const sub = isIncome ? 'incomes' : 'expenses';
+        const fallbackCat = isIncome ? 'Other income' : 'Other expenses';
+        const category = clampString(row.category, 1, 60, fallbackCat);
+        const description = clampString(row.description, 1, 200, `${category} statement entry`);
+        const amount = Math.min(1000000000, Math.max(0.01, Number(row.amount)));
+        const txDate = toValidDateString(row.transaction_date);
+        const statementRef = row.reference_id ? row.reference_id.slice(0, 80) : null;
+
+        if (payload.target === 'household' && payload.householdId) {
+          const ref = doc(collection(db, 'households', payload.householdId, sub));
+          batch.set(ref, {
+            householdId: payload.householdId,
+            added_by_uid: uid,
+            added_by_name: clampString(payload.actorName || 'Member', 1, 100, 'Member'),
+            amount,
+            category,
+            description,
+            transaction_date: txDate,
+            statement_ref: statementRef,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          const ref = doc(collection(db, 'users', uid, sub));
+          batch.set(ref, {
+            userId: uid,
+            amount,
+            category,
+            description,
+            transaction_date: txDate,
+            statement_ref: statementRef,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+
+        if (isIncome) importedIncomeCount += 1;
+        else importedExpenseCount += 1;
+      }
+
+      try {
+        await batch.commit();
+      } catch (err) {
+        handleFirestoreError(
+          err,
+          OperationType.WRITE,
+          payload.target === 'household' && payload.householdId
+            ? `households/${payload.householdId}`
+            : `users/${uid}`
+        );
+      }
+    }
+
+    return { importedIncomeCount, importedExpenseCount };
   },
 
   // ============================================================================

@@ -78,18 +78,18 @@ export interface FinancialChartsProps {
   onRefresh?: () => void;
 }
 
-// Official FOMO brand-aligned palette for categorized expenses
+// Dimmed FOMO brand-aligned palette for categorized expenses
 export const FOMO_CHART_COLORS = [
-  '#B85C38', // Burnt Orange (Primary)
-  '#292725', // Soft Black (Tertiary)
-  '#2F6F4E', // Muted Sage Green
-  '#C97A2B', // Warm Amber Ochre
-  '#8C4A32', // Deep Terracotta
-  '#5A6B5C', // Muted Olive
-  '#A37B5C', // Warm Taupe
-  '#D49B6A', // Soft Sand Gold
-  '#6E5D53', // Umber Charcoal
-  '#B93829', // Muted Crimson
+  '#C26D4C', // Dimmed Terracotta
+  '#63A681', // Muted Sage Green
+  '#C98C47', // Warm Muted Ochre
+  '#8F857B', // Warm Pewter
+  '#9E573B', // Deep Rust
+  '#557D68', // Muted Pine
+  '#B38D6D', // Warm Taupe
+  '#C9685B', // Muted Clay Red
+  '#746B62', // Umber Stone
+  '#839C7B', // Soft Moss
 ];
 
 /**
@@ -119,7 +119,7 @@ export const FinancialCharts: React.FC<FinancialChartsProps> = ({
       {
         label: 'Monthly Income (₹)',
         data: monthlyData.map((d) => Number(d.income || 0)),
-        backgroundColor: '#2F6F4E', // Muted Sage Green
+        backgroundColor: '#3B7D5A', // Dimmed Sage Green
         borderRadius: 8,
         barPercentage: 0.72,
         categoryPercentage: 0.7,
@@ -127,7 +127,7 @@ export const FinancialCharts: React.FC<FinancialChartsProps> = ({
       {
         label: 'Monthly Expenses (₹)',
         data: monthlyData.map((d) => Number(d.expenses || 0)),
-        backgroundColor: '#B85C38', // Burnt Orange
+        backgroundColor: '#B55D3B', // Dimmed Terracotta
         borderRadius: 8,
         barPercentage: 0.72,
         categoryPercentage: 0.7,
@@ -143,7 +143,7 @@ export const FinancialCharts: React.FC<FinancialChartsProps> = ({
         position: 'top',
         align: 'end',
         labels: {
-          color: '#292725',
+          color: '#DED6CA',
           usePointStyle: true,
           pointStyle: 'rectRounded',
           font: {
@@ -154,9 +154,11 @@ export const FinancialCharts: React.FC<FinancialChartsProps> = ({
         },
       },
       tooltip: {
-        backgroundColor: '#292725',
-        titleColor: '#F5EBDD',
-        bodyColor: '#FAF5EE',
+        backgroundColor: '#12110F',
+        titleColor: '#DED6CA',
+        bodyColor: '#B3AAA0',
+        borderColor: 'rgba(222, 214, 202, 0.15)',
+        borderWidth: 1,
         padding: 12,
         cornerRadius: 12,
         callbacks: {
@@ -173,7 +175,7 @@ export const FinancialCharts: React.FC<FinancialChartsProps> = ({
           display: false,
         },
         ticks: {
-          color: '#4A4642',
+          color: '#948C82',
           font: {
             family: "'JetBrains Mono', monospace",
             size: 11,
@@ -183,10 +185,10 @@ export const FinancialCharts: React.FC<FinancialChartsProps> = ({
       y: {
         beginAtZero: true,
         grid: {
-          color: 'rgba(41, 39, 37, 0.08)',
+          color: 'rgba(222, 214, 202, 0.08)',
         },
         ticks: {
-          color: '#4A4642',
+          color: '#948C82',
           font: {
             family: "'JetBrains Mono', monospace",
             size: 11,
@@ -207,7 +209,7 @@ export const FinancialCharts: React.FC<FinancialChartsProps> = ({
         backgroundColor: categoryData.map(
           (_, idx) => FOMO_CHART_COLORS[idx % FOMO_CHART_COLORS.length]
         ),
-        borderColor: '#FAF5EE',
+        borderColor: '#201E1B',
         borderWidth: 2,
         hoverOffset: 6,
       },
@@ -221,7 +223,7 @@ export const FinancialCharts: React.FC<FinancialChartsProps> = ({
       legend: {
         position: 'right',
         labels: {
-          color: '#292725',
+          color: '#DED6CA',
           usePointStyle: true,
           pointStyle: 'circle',
           padding: 12,
@@ -233,9 +235,11 @@ export const FinancialCharts: React.FC<FinancialChartsProps> = ({
         },
       },
       tooltip: {
-        backgroundColor: '#292725',
-        titleColor: '#F5EBDD',
-        bodyColor: '#FAF5EE',
+        backgroundColor: '#12110F',
+        titleColor: '#DED6CA',
+        bodyColor: '#B3AAA0',
+        borderColor: 'rgba(222, 214, 202, 0.15)',
+        borderWidth: 1,
         padding: 12,
         cornerRadius: 12,
         callbacks: {
@@ -261,13 +265,13 @@ export const FinancialCharts: React.FC<FinancialChartsProps> = ({
       className="grid grid-cols-1 lg:grid-cols-12 gap-6"
     >
       {/* Bar Chart Card: Monthly Income vs. Expenses */}
-      <div className="lg:col-span-7 bg-[#FAF5EE] rounded-[32px] p-6 sm:p-7 border border-[#292725]/10 flex flex-col justify-between space-y-4">
+      <div className="lg:col-span-7 bg-[#201E1B] rounded-[32px] p-6 sm:p-7 border border-[#DED6CA]/10 flex flex-col justify-between space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <span className="text-xs font-semibold text-[#B85C38]">
+            <span className="text-xs font-semibold text-[#D48262]">
               {barSubtitle}
             </span>
-            <h3 className="text-lg font-display font-extrabold text-[#292725]">
+            <h3 className="text-lg font-display font-extrabold text-[#DED6CA]">
               {barTitle}
             </h3>
           </div>
@@ -277,7 +281,7 @@ export const FinancialCharts: React.FC<FinancialChartsProps> = ({
               onClick={onRefresh}
               disabled={isLoading}
               aria-label="Refresh chart data"
-              className="p-2.5 rounded-full bg-[#F5EBDD] hover:bg-[#EADBC8] text-[#292725] border border-[#292725]/10 transition-colors cursor-pointer"
+              className="p-2.5 rounded-full bg-[#2A2622] hover:bg-[#35302B] text-[#DED6CA] border border-[#DED6CA]/10 transition-colors cursor-pointer"
               title="Refresh chart data"
             >
               <RefreshCw
@@ -288,7 +292,7 @@ export const FinancialCharts: React.FC<FinancialChartsProps> = ({
         </div>
 
         {error ? (
-          <div className="p-4 rounded-2xl bg-[#B93829]/10 text-[#B93829] text-xs">
+          <div className="p-4 rounded-2xl bg-[#9E3529]/20 text-[#DF7366] text-xs">
             {error}
           </div>
         ) : monthlyData.length > 0 ? (
@@ -299,11 +303,11 @@ export const FinancialCharts: React.FC<FinancialChartsProps> = ({
             <Bar data={barChartData} options={barChartOptions} />
           </div>
         ) : (
-          <div className="h-64 flex flex-col items-center justify-center text-center p-6 rounded-2xl bg-[#F5EBDD]">
-            <p className="text-sm font-display font-bold text-[#292725]">
+          <div className="h-64 flex flex-col items-center justify-center text-center p-6 rounded-2xl bg-[#181614] border border-[#DED6CA]/10">
+            <p className="text-sm font-display font-bold text-[#DED6CA]">
               No Monthly Comparison Data
             </p>
-            <p className="text-xs text-[#78716A] mt-1">
+            <p className="text-xs text-[#948C82] mt-1">
               Log income or expense entries to compare monthly cash flow.
             </p>
           </div>
@@ -311,18 +315,18 @@ export const FinancialCharts: React.FC<FinancialChartsProps> = ({
       </div>
 
       {/* Pie Chart Card: Categorized Expenses */}
-      <div className="lg:col-span-5 bg-[#FAF5EE] rounded-[32px] p-6 sm:p-7 border border-[#292725]/10 flex flex-col justify-between space-y-4">
+      <div className="lg:col-span-5 bg-[#201E1B] rounded-[32px] p-6 sm:p-7 border border-[#DED6CA]/10 flex flex-col justify-between space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <span className="text-xs font-semibold text-[#2F6F4E]">
+            <span className="text-xs font-semibold text-[#63A681]">
               {pieSubtitle}
             </span>
-            <h3 className="text-lg font-display font-extrabold text-[#292725]">
+            <h3 className="text-lg font-display font-extrabold text-[#DED6CA]">
               {pieTitle}
             </h3>
           </div>
           {totalCategorySpend > 0 && (
-            <span className="text-xs font-mono-num font-bold text-[#292725]">
+            <span className="text-xs font-mono-num font-bold text-[#DED6CA]">
               {formatINR(totalCategorySpend)}
             </span>
           )}
@@ -336,11 +340,11 @@ export const FinancialCharts: React.FC<FinancialChartsProps> = ({
             <Pie data={pieChartData} options={pieChartOptions} />
           </div>
         ) : (
-          <div className="h-64 flex flex-col items-center justify-center text-center p-6 rounded-2xl bg-[#F5EBDD]">
-            <p className="text-sm font-display font-bold text-[#292725]">
+          <div className="h-64 flex flex-col items-center justify-center text-center p-6 rounded-2xl bg-[#181614] border border-[#DED6CA]/10">
+            <p className="text-sm font-display font-bold text-[#DED6CA]">
               No Categorized Expenses Yet
             </p>
-            <p className="text-xs text-[#78716A] mt-1">
+            <p className="text-xs text-[#948C82] mt-1">
               Add an expense record to populate the category pie chart.
             </p>
           </div>

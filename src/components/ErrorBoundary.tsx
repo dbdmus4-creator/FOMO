@@ -41,23 +41,23 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#F5EBDD] text-[#292725] flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-[#FAF5EE] rounded-[32px] p-8 border border-[#292725]/15 shadow-xl space-y-5 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-[#B93829]/15 text-[#B93829] flex items-center justify-center mx-auto">
+        <div className="min-h-screen bg-[#161513] text-[#DED6CA] flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-[#201E1B] rounded-[32px] p-8 border border-[#DED6CA]/15 shadow-xl space-y-5 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-[#9E3529]/20 text-[#DF7366] flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>
             <div className="space-y-2">
-              <h1 className="text-xl font-display font-extrabold text-[#292725]">
+              <h1 className="text-xl font-display font-extrabold text-[#DED6CA]">
                 Something went wrong
               </h1>
-              <p className="text-xs text-[#4A4642] leading-relaxed">
+              <p className="text-xs text-[#B3AAA0] leading-relaxed">
                 {this.state.errorMessage}
               </p>
             </div>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#B85C38] hover:bg-[#9B492A] text-[#FAF5EE] font-display font-bold text-xs cursor-pointer transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#A35233] hover:bg-[#8C452A] text-[#F0E9DF] font-display font-bold text-xs cursor-pointer transition-colors"
             >
               <RefreshCw className="w-4 h-4" />
               <span>Reload FOMO</span>

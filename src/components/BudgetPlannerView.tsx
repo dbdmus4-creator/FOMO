@@ -11,6 +11,7 @@ import {
   BudgetRecord,
   EXPENSE_CATEGORIES,
   ExpenseRecord,
+  WorkspaceMode,
 } from '../types/finance';
 import { fomoApi } from '../utils/api';
 import {
@@ -21,6 +22,10 @@ import {
 interface BudgetPlannerViewProps {
   budgets: BudgetRecord[];
   expenses: ExpenseRecord[];
+  workspaceMode?: WorkspaceMode;
+  householdId?: string | null;
+  householdName?: string;
+  actorName?: string;
   onRefresh: () => Promise<void>;
 }
 
@@ -42,8 +47,13 @@ const MONTH_NAMES = [
 export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
   budgets,
   expenses,
+  workspaceMode = 'personal',
+  householdId = null,
+  householdName,
+  actorName,
   onRefresh,
 }) => {
+  const isHousehold = workspaceMode === 'household' && Boolean(householdId);
   const now = new Date();
   const [selectedMonth, setSelectedMonth] = useState<number>(now.getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState<number>(now.getFullYear());
@@ -80,12 +90,21 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
 
     setIsSubmitting(true);
     try {
-      await fomoApi.saveBudget({
-        category,
-        allocated_amount: numAmt,
-        month: selectedMonth,
-        year: selectedYear,
-      });
+      if (isHousehold && householdId) {
+        await fomoApi.saveHouseholdBudget(householdId, actorName || 'Member', {
+          category,
+          allocated_amount: numAmt,
+          month: selectedMonth,
+          year: selectedYear,
+        });
+      } else {
+        await fomoApi.saveBudget({
+          category,
+          allocated_amount: numAmt,
+          month: selectedMonth,
+          year: selectedYear,
+        });
+      }
       await onRefresh();
       setIsModalOpen(false);
     } catch (err) {
@@ -98,7 +117,11 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
   const handleDeleteBudget = async (id?: string) => {
     if (!id) return;
     try {
-      await fomoApi.deleteBudget(id);
+      if (isHousehold && householdId) {
+        await fomoApi.deleteHouseholdBudget(householdId, id);
+      } else {
+        await fomoApi.deleteBudget(id);
+      }
       await onRefresh();
     } catch (err) {
       console.error('Failed to delete budget:', err);
@@ -119,11 +142,19 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
         { category: 'Other expenses', allocated_amount: 4000 },
       ];
       for (const item of starterItems) {
-        await fomoApi.saveBudget({
-          ...item,
-          month: selectedMonth,
-          year: selectedYear,
-        });
+        if (isHousehold && householdId) {
+          await fomoApi.saveHouseholdBudget(householdId, actorName || 'Member', {
+            ...item,
+            month: selectedMonth,
+            year: selectedYear,
+          });
+        } else {
+          await fomoApi.saveBudget({
+            ...item,
+            month: selectedMonth,
+            year: selectedYear,
+          });
+        }
       }
       await onRefresh();
     } finally {
@@ -134,15 +165,17 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
   return (
     <div className="space-y-7 pb-10">
       {/* Header & Month/Year Selector */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#FAF5EE] rounded-[32px] p-6 border border-[#292725]/10">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#201E1B] rounded-[32px] p-6 border border-[#DED6CA]/10">
         <div>
-          <span className="text-xs font-semibold text-[#B85C38]">
-            Monthly Spending Limits & Utilization · ₹ (INR)
+          <span className="text-xs font-semibold text-[#D48262]">
+            {isHousehold
+              ? `Shared Household Budgets · ${householdName || 'Family'} · ₹ (INR)`
+              : 'Monthly Spending Limits & Utilization · ₹ (INR)'}
           </span>
-          <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-[#292725]">
-            Interactive Budget Planner
+          <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-[#DED6CA]">
+            {isHousehold ? `${householdName || 'Family'} Budget Planner` : 'Interactive Budget Planner'}
           </h1>
-          <p className="text-xs text-[#78716A] mt-0.5">
+          <p className="text-xs text-[#948C82] mt-0.5">
             Set overall and category-wise spending limits. Derived in real time from your expense records.
           </p>
         </div>
@@ -152,7 +185,7 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
             aria-label="Select budget month"
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(Number(e.target.value))}
-            className="px-3.5 py-2.5 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-xs font-semibold text-[#292725]"
+            className="px-3.5 py-2.5 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-xs font-semibold text-[#DED6CA] focus:outline-none focus:border-[#D48262]"
           >
             {MONTH_NAMES.map((m, idx) => (
               <option key={m} value={idx + 1}>
@@ -165,7 +198,7 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
             aria-label="Select budget year"
             value={selectedYear}
             onChange={(e) => setSelectedYear(Number(e.target.value))}
-            className="px-3.5 py-2.5 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-xs font-mono-num font-semibold text-[#292725]"
+            className="px-3.5 py-2.5 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-xs font-mono-num font-semibold text-[#DED6CA] focus:outline-none focus:border-[#D48262]"
           >
             {[now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map((y) => (
               <option key={y} value={y}>
@@ -177,7 +210,7 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
           <button
             type="button"
             onClick={() => openModalForCategory(EXPENSE_CATEGORIES[0], 0)}
-            className="px-5 py-2.5 rounded-2xl bg-[#B85C38] hover:bg-[#9B492A] text-[#FAF5EE] font-display font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap shadow-sm"
+            className="px-5 py-2.5 rounded-2xl bg-[#A35233] hover:bg-[#8C452A] text-[#F0E9DF] font-display font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap shadow-sm"
           >
             <Plus className="w-4 h-4" />
             <span>Set Category Limit</span>
@@ -187,10 +220,10 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
 
       {/* Overall Monthly Budget Banner */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 bg-[#292725] text-[#F5EBDD] rounded-[32px] p-6 sm:p-7 flex flex-col justify-between space-y-6">
+        <div className="lg:col-span-7 bg-[#12110F] text-[#DED6CA] rounded-[32px] p-6 sm:p-7 border border-[#DED6CA]/12 flex flex-col justify-between space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <span className="text-xs font-semibold text-[#B85C38]">
+              <span className="text-xs font-semibold text-[#D48262]">
                 {MONTH_NAMES[selectedMonth - 1]} {selectedYear} Master Budget
               </span>
               <h2 className="text-3xl font-display font-extrabold font-mono-num mt-1">
@@ -201,52 +234,52 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
             <button
               type="button"
               onClick={() => openModalForCategory('Overall', overview.totalBudget)}
-              className="px-4 py-2 rounded-full bg-[#FAF5EE]/15 hover:bg-[#FAF5EE]/25 text-[#FAF5EE] text-xs font-semibold flex items-center gap-1.5 self-start cursor-pointer"
+              className="px-4 py-2 rounded-full bg-[#2A2622] hover:bg-[#35302B] text-[#DED6CA] border border-[#DED6CA]/15 text-xs font-semibold flex items-center gap-1.5 self-start cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5" />
               <span>Edit Monthly Limit</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-3 gap-4 pt-2 border-t border-[#F5EBDD]/15">
+          <div className="grid grid-cols-3 gap-4 pt-2 border-t border-[#DED6CA]/12">
             <div>
-              <p className="text-xs text-[#EADBC8]/75">Total Spent</p>
-              <p className="text-lg sm:text-xl font-display font-bold font-mono-num text-[#FAF5EE] mt-0.5">
+              <p className="text-xs text-[#948C82]">Total Spent</p>
+              <p className="text-lg sm:text-xl font-display font-bold font-mono-num text-[#DED6CA] mt-0.5">
                 {formatINR(overview.totalSpent)}
               </p>
             </div>
             <div>
-              <p className="text-xs text-[#EADBC8]/75">Remaining</p>
+              <p className="text-xs text-[#948C82]">Remaining</p>
               <p
                 className={`text-lg sm:text-xl font-display font-bold font-mono-num mt-0.5 ${
-                  overview.remainingBudget < 0 ? 'text-[#E57368]' : 'text-[#68B68E]'
+                  overview.remainingBudget < 0 ? 'text-[#DF7366]' : 'text-[#63A681]'
                 }`}
               >
                 {formatINR(overview.remainingBudget)}
               </p>
             </div>
             <div>
-              <p className="text-xs text-[#EADBC8]/75">Utilization</p>
-              <p className="text-lg sm:text-xl font-display font-bold font-mono-num text-[#B85C38] mt-0.5">
+              <p className="text-xs text-[#948C82]">Utilization</p>
+              <p className="text-lg sm:text-xl font-display font-bold font-mono-num text-[#D48262] mt-0.5">
                 {overview.utilizationPercent}%
               </p>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <div className="w-full h-3 bg-[#FAF5EE]/15 rounded-full overflow-hidden">
+            <div className="w-full h-3 bg-[#26231F] rounded-full overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all ${
                   overview.utilizationPercent > 100
-                    ? 'bg-[#B93829]'
+                    ? 'bg-[#C45144]'
                     : overview.utilizationPercent >= 80
-                    ? 'bg-[#C97A2B]'
-                    : 'bg-[#B85C38]'
+                    ? 'bg-[#B57630]'
+                    : 'bg-[#A35233]'
                 }`}
                 style={{ width: `${Math.min(100, overview.utilizationPercent)}%` }}
               />
             </div>
-            <p className="text-xs text-[#EADBC8]/80">
+            <p className="text-xs text-[#B3AAA0]">
               {overview.utilizationPercent > 100
                 ? 'Alert: Your monthly expenses have exceeded your planned monthly budget.'
                 : overview.utilizationPercent >= 80
@@ -257,30 +290,30 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
         </div>
 
         {/* Starter Preset & Status Legend */}
-        <div className="lg:col-span-5 bg-[#EADBC8] rounded-[32px] p-6 border border-[#292725]/10 flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-5 bg-[#2A2622] rounded-[32px] p-6 border border-[#DED6CA]/12 flex flex-col justify-between space-y-4">
           <div className="space-y-2">
-            <span className="text-xs font-semibold text-[#B85C38]">Quick Budget Preset</span>
-            <h3 className="text-lg font-display font-extrabold text-[#292725]">
+            <span className="text-xs font-semibold text-[#D48262]">Quick Budget Preset</span>
+            <h3 className="text-lg font-display font-extrabold text-[#DED6CA]">
               ₹20,000 Standard Starter Plan
             </h3>
-            <p className="text-xs text-[#4A4642] leading-relaxed">
+            <p className="text-xs text-[#B3AAA0] leading-relaxed">
               Apply the recommended Indian starter allocation: Food (₹5,000), Education (₹4,000),
               Shopping (₹3,000), Transportation (₹2,000), Entertainment (₹2,000), and Other
               Expenses (₹4,000).
             </p>
           </div>
 
-          <div className="space-y-2 text-xs text-[#292725]">
+          <div className="space-y-2 text-xs text-[#DED6CA]">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#2F6F4E]" />
+              <CheckCircle2 className="w-4 h-4 text-[#63A681]" />
               <span>Under 80% · Safe spending zone</span>
             </div>
             <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-[#C97A2B]" />
+              <AlertTriangle className="w-4 h-4 text-[#D49653]" />
               <span>80% to 100% · Approaching category limit</span>
             </div>
             <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-[#B93829]" />
+              <AlertTriangle className="w-4 h-4 text-[#DF7366]" />
               <span>Over 100% · Budget exceeded alert</span>
             </div>
           </div>
@@ -289,7 +322,7 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
             type="button"
             onClick={handleApplyStarterTemplate}
             disabled={isSubmitting}
-            className="w-full py-3 px-4 rounded-2xl bg-[#292725] hover:bg-[#3D3A37] text-[#F5EBDD] text-xs font-display font-bold transition-colors cursor-pointer disabled:opacity-60"
+            className="w-full py-3 px-4 rounded-2xl bg-[#181614] hover:bg-[#12110F] text-[#DED6CA] border border-[#DED6CA]/15 text-xs font-display font-bold transition-colors cursor-pointer disabled:opacity-60"
           >
             {isSubmitting ? 'Applying...' : 'Apply ₹20,000 Starter Template to This Month'}
           </button>
@@ -299,7 +332,7 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
       {/* Category-Wise Budget Progress Cards */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-display font-extrabold text-[#292725]">
+          <h2 className="text-xl font-display font-extrabold text-[#DED6CA]">
             Category-Specific Budgets ({overview.categoryProgress.length})
           </h2>
         </div>
@@ -309,16 +342,16 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
             {overview.categoryProgress.map((cat) => (
               <div
                 key={cat.category}
-                className="bg-[#FAF5EE] rounded-[28px] p-6 border border-[#292725]/10 flex flex-col justify-between space-y-4"
+                className="bg-[#201E1B] rounded-[28px] p-6 border border-[#DED6CA]/10 flex flex-col justify-between space-y-4"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="text-base font-display font-extrabold text-[#292725]">
+                    <h3 className="text-base font-display font-extrabold text-[#DED6CA]">
                       {cat.category}
                     </h3>
-                    <p className="text-xs text-[#78716A] mt-0.5">
+                    <p className="text-xs text-[#948C82] mt-0.5">
                       Allocated:{' '}
-                      <span className="font-mono-num font-semibold text-[#292725]">
+                      <span className="font-mono-num font-semibold text-[#DED6CA]">
                         {formatINR(cat.allocated)}
                       </span>
                     </p>
@@ -329,7 +362,7 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
                       type="button"
                       onClick={() => openModalForCategory(cat.category, cat.allocated)}
                       aria-label={`Edit ${cat.category} budget`}
-                      className="p-2 rounded-xl bg-[#F5EBDD] hover:bg-[#EADBC8] text-[#292725] cursor-pointer"
+                      className="p-2 rounded-xl bg-[#2A2622] hover:bg-[#35302B] text-[#DED6CA] border border-[#DED6CA]/10 cursor-pointer"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                     </button>
@@ -338,7 +371,7 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
                         type="button"
                         onClick={() => handleDeleteBudget(cat.id)}
                         aria-label={`Delete ${cat.category} budget`}
-                        className="p-2 rounded-xl bg-[#B93829]/10 hover:bg-[#B93829]/20 text-[#B93829] cursor-pointer"
+                        className="p-2 rounded-xl bg-[#9E3529]/20 hover:bg-[#9E3529]/30 text-[#DF7366] cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -348,40 +381,40 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#4A4642]">
+                    <span className="text-[#B3AAA0]">
                       Spent:{' '}
-                      <strong className="font-mono-num text-[#292725]">
+                      <strong className="font-mono-num text-[#DED6CA]">
                         {formatINR(cat.spent)}
                       </strong>
                     </span>
                     <span
                       className={`font-mono-num font-bold ${
                         cat.status === 'exceeded'
-                          ? 'text-[#B93829]'
+                          ? 'text-[#DF7366]'
                           : cat.status === 'warning'
-                          ? 'text-[#C97A2B]'
-                          : 'text-[#2F6F4E]'
+                          ? 'text-[#D49653]'
+                          : 'text-[#63A681]'
                       }`}
                     >
                       {cat.utilizationPercent}%
                     </span>
                   </div>
 
-                  <div className="w-full h-2.5 bg-[#F5EBDD] rounded-full overflow-hidden">
+                  <div className="w-full h-2.5 bg-[#171513] rounded-full overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all ${
                         cat.status === 'exceeded'
-                          ? 'bg-[#B93829]'
+                          ? 'bg-[#C45144]'
                           : cat.status === 'warning'
-                          ? 'bg-[#C97A2B]'
-                          : 'bg-[#2F6F4E]'
+                          ? 'bg-[#B57630]'
+                          : 'bg-[#3B7D5A]'
                       }`}
                       style={{ width: `${Math.min(100, cat.utilizationPercent)}%` }}
                     />
                   </div>
 
                   <div className="flex items-center justify-between text-xs pt-1">
-                    <span className="text-[#78716A]">
+                    <span className="text-[#948C82]">
                       {cat.remaining >= 0
                         ? `Remaining: ${formatINR(cat.remaining)}`
                         : `Overspent by ${formatINR(Math.abs(cat.remaining))}`}
@@ -389,10 +422,10 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
                     <span
                       className={`font-semibold ${
                         cat.status === 'exceeded'
-                          ? 'text-[#B93829]'
+                          ? 'text-[#DF7366]'
                           : cat.status === 'warning'
-                          ? 'text-[#C97A2B]'
-                          : 'text-[#2F6F4E]'
+                          ? 'text-[#D49653]'
+                          : 'text-[#63A681]'
                       }`}
                     >
                       {cat.status === 'exceeded'
@@ -407,11 +440,11 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
             ))}
           </div>
         ) : (
-          <div className="p-10 text-center rounded-3xl bg-[#FAF5EE] border border-[#292725]/10 space-y-3">
-            <p className="text-base font-display font-bold text-[#292725]">
+          <div className="p-10 text-center rounded-3xl bg-[#201E1B] border border-[#DED6CA]/10 space-y-3">
+            <p className="text-base font-display font-bold text-[#DED6CA]">
               No category budgets set for {MONTH_NAMES[selectedMonth - 1]} {selectedYear}
             </p>
-            <p className="text-xs text-[#78716A] max-w-md mx-auto">
+            <p className="text-xs text-[#948C82] max-w-md mx-auto">
               Create individual category limits or click "Apply ₹20,000 Starter Template" above to get started in one click.
             </p>
           </div>
@@ -424,13 +457,13 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="budget-modal-title"
-          className="fixed inset-0 z-50 bg-[#292725]/60 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0C0B0A]/75 backdrop-blur-sm flex items-center justify-center p-4"
         >
-          <div className="bg-[#FAF5EE] rounded-[32px] max-w-md w-full p-6 sm:p-7 border border-[#292725]/15 shadow-2xl space-y-5">
+          <div className="bg-[#201E1B] rounded-[32px] max-w-md w-full p-6 sm:p-7 border border-[#DED6CA]/15 shadow-2xl space-y-5">
             <div className="flex items-center justify-between">
               <h3
                 id="budget-modal-title"
-                className="text-xl font-display font-extrabold text-[#292725]"
+                className="text-xl font-display font-extrabold text-[#DED6CA]"
               >
                 Set Monthly Budget Limit
               </h3>
@@ -438,7 +471,7 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
                 type="button"
                 onClick={() => setIsModalOpen(false)}
                 aria-label="Close modal"
-                className="p-2 rounded-full bg-[#F5EBDD] text-[#292725] cursor-pointer"
+                className="p-2 rounded-full bg-[#2A2622] hover:bg-[#35302B] text-[#DED6CA] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -447,7 +480,7 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
             {formError && (
               <div
                 role="alert"
-                className="p-3 rounded-2xl bg-[#B93829]/10 text-[#B93829] text-xs font-medium"
+                className="p-3 rounded-2xl bg-[#9E3529]/20 border border-[#DF7366]/25 text-[#DF7366] text-xs font-medium"
               >
                 {formError}
               </div>
@@ -457,7 +490,7 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
               <div>
                 <label
                   htmlFor="budget-category"
-                  className="block text-xs font-semibold text-[#292725] mb-1"
+                  className="block text-xs font-semibold text-[#DED6CA] mb-1"
                 >
                   Budget Category ({MONTH_NAMES[selectedMonth - 1]} {selectedYear})
                 </label>
@@ -465,7 +498,7 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
                   id="budget-category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full px-4 py-3 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-sm text-[#292725]"
+                  className="w-full px-4 py-3 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-sm text-[#DED6CA] focus:outline-none focus:border-[#D48262]"
                 >
                   <option value="Overall">Overall Monthly Budget</option>
                   {EXPENSE_CATEGORIES.map((cat) => (
@@ -479,7 +512,7 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
               <div>
                 <label
                   htmlFor="budget-amount"
-                  className="block text-xs font-semibold text-[#292725] mb-1"
+                  className="block text-xs font-semibold text-[#DED6CA] mb-1"
                 >
                   Monthly Spending Limit (₹ / INR)
                 </label>
@@ -492,7 +525,7 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
                   onChange={(e) => setAllocatedAmount(e.target.value)}
                   placeholder="e.g., 5000"
                   required
-                  className="w-full px-4 py-3 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-sm font-mono-num text-[#292725]"
+                  className="w-full px-4 py-3 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-sm font-mono-num text-[#DED6CA] placeholder:text-[#948C82] focus:outline-none focus:border-[#D48262]"
                 />
               </div>
 
@@ -500,14 +533,14 @@ export const BudgetPlannerView: React.FC<BudgetPlannerViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-5 py-2.5 rounded-2xl bg-[#EADBC8] text-[#292725] text-xs font-semibold cursor-pointer"
+                  className="px-5 py-2.5 rounded-2xl bg-[#2A2622] hover:bg-[#35302B] text-[#DED6CA] border border-[#DED6CA]/12 text-xs font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-6 py-2.5 rounded-2xl bg-[#B85C38] hover:bg-[#9B492A] text-[#FAF5EE] text-xs font-display font-bold cursor-pointer"
+                  className="px-6 py-2.5 rounded-2xl bg-[#A35233] hover:bg-[#8C452A] text-[#F0E9DF] text-xs font-display font-bold cursor-pointer"
                 >
                   {isSubmitting ? 'Saving...' : 'Save Budget Limit'}
                 </button>

@@ -156,15 +156,15 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
   return (
     <div className="space-y-7 pb-10">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#FAF5EE] rounded-[32px] p-6 border border-[#292725]/10">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#201E1B] rounded-[32px] p-6 border border-[#DED6CA]/10">
         <div>
-          <span className="text-xs font-semibold text-[#2F6F4E]">
+          <span className="text-xs font-semibold text-[#63A681]">
             Milestone Habit Builder · ₹ (INR)
           </span>
-          <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-[#292725]">
+          <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-[#DED6CA]">
             Savings Goals
           </h1>
-          <p className="text-xs text-[#78716A] mt-0.5">
+          <p className="text-xs text-[#948C82] mt-0.5">
             Build your emergency fund, save for a new laptop, education, travel, or vehicle.
           </p>
         </div>
@@ -172,7 +172,7 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
         <button
           type="button"
           onClick={() => openCreateModal('')}
-          className="px-5 py-3 rounded-2xl bg-[#B85C38] hover:bg-[#9B492A] text-[#FAF5EE] font-display font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap shadow-sm"
+          className="px-5 py-3 rounded-2xl bg-[#A35233] hover:bg-[#8C452A] text-[#F0E9DF] font-display font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap shadow-sm"
         >
           <Plus className="w-4 h-4" />
           <span>Create Savings Goal</span>
@@ -181,10 +181,10 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
 
       {/* Overview Strip + Suggested Presets */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 bg-[#292725] text-[#F5EBDD] rounded-[32px] p-6 flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-5 bg-[#12110F] text-[#DED6CA] rounded-[32px] p-6 border border-[#DED6CA]/12 flex flex-col justify-between space-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#EADBC8]">Total Accumulated Savings</span>
-            <div className="w-10 h-10 rounded-2xl bg-[#2F6F4E] text-[#FAF5EE] flex items-center justify-center">
+            <span className="text-xs font-semibold text-[#B3AAA0]">Total Accumulated Savings</span>
+            <div className="w-10 h-10 rounded-2xl bg-[#2B6145] text-[#EEF2EE] flex items-center justify-center">
               <PiggyBank className="w-5 h-5" />
             </div>
           </div>
@@ -192,16 +192,16 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
             <p className="text-3xl font-display font-extrabold font-mono-num">
               {formatINR(totalSavedAll)}
             </p>
-            <p className="text-xs text-[#EADBC8]/80 mt-1">
+            <p className="text-xs text-[#948C82] mt-1">
               Target across {goals.length} goals: {formatINR(totalTargetAll)}
             </p>
           </div>
         </div>
 
-        <div className="lg:col-span-7 bg-[#EADBC8] rounded-[32px] p-6 border border-[#292725]/10 flex flex-col justify-between space-y-3">
+        <div className="lg:col-span-7 bg-[#2A2622] rounded-[32px] p-6 border border-[#DED6CA]/12 flex flex-col justify-between space-y-3">
           <div>
-            <span className="text-xs font-semibold text-[#B85C38]">Quick Goal Ideas</span>
-            <h2 className="text-base font-display font-extrabold text-[#292725]">
+            <span className="text-xs font-semibold text-[#D48262]">Quick Goal Ideas</span>
+            <h2 className="text-base font-display font-extrabold text-[#DED6CA]">
               Tap a preset to launch a new goal
             </h2>
           </div>
@@ -212,7 +212,7 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
                 key={suggestion}
                 type="button"
                 onClick={() => openCreateModal(suggestion)}
-                className="px-3.5 py-2 rounded-xl bg-[#FAF5EE] hover:bg-[#292725] hover:text-[#F5EBDD] text-[#292725] text-xs font-semibold border border-[#292725]/10 transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-[#201E1B] hover:bg-[#A35233] hover:text-[#F0E9DF] text-[#DED6CA] text-xs font-semibold border border-[#DED6CA]/12 transition-colors cursor-pointer"
               >
                 + {suggestion}
               </button>
@@ -222,7 +222,7 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
       </div>
 
       {/* Interactive Filter Tabs */}
-      <div className="flex items-center gap-2 p-1 bg-[#EADBC8] rounded-2xl w-fit">
+      <div className="flex items-center gap-2 p-1 bg-[#201E1B] border border-[#DED6CA]/10 rounded-2xl w-fit">
         {[
           { id: 'all', label: `All Goals (${enrichedGoals.length})` },
           {
@@ -240,8 +240,8 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
             onClick={() => setFilterTab(tab.id as 'all' | 'active' | 'completed')}
             className={`px-4 py-2 rounded-xl text-xs font-display font-bold transition-all cursor-pointer ${
               filterTab === tab.id
-                ? 'bg-[#292725] text-[#F5EBDD] shadow-sm'
-                : 'text-[#4A4642] hover:text-[#292725]'
+                ? 'bg-[#A35233] text-[#F0E9DF] shadow-sm'
+                : 'text-[#B3AAA0] hover:text-[#DED6CA]'
             }`}
           >
             {tab.label}
@@ -255,24 +255,24 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
           {filteredGoals.map((goal) => (
             <div
               key={goal.id}
-              className="bg-[#FAF5EE] rounded-[32px] p-6 sm:p-7 border border-[#292725]/10 flex flex-col justify-between space-y-5 shadow-sm"
+              className="bg-[#201E1B] rounded-[32px] p-6 sm:p-7 border border-[#DED6CA]/10 flex flex-col justify-between space-y-5 shadow-sm"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
                     <span
                       className={`text-xs font-semibold ${
-                        goal.isCompleted ? 'text-[#2F6F4E]' : 'text-[#B85C38]'
+                        goal.isCompleted ? 'text-[#63A681]' : 'text-[#D48262]'
                       }`}
                     >
                       {goal.isCompleted ? 'Completed Milestone' : 'Active Savings Goal'}
                     </span>
-                    {goal.isCompleted && <CheckCircle2 className="w-4 h-4 text-[#2F6F4E]" />}
+                    {goal.isCompleted && <CheckCircle2 className="w-4 h-4 text-[#63A681]" />}
                   </div>
-                  <h3 className="text-xl font-display font-extrabold text-[#292725] mt-0.5">
+                  <h3 className="text-xl font-display font-extrabold text-[#DED6CA] mt-0.5">
                     {goal.goal_name}
                   </h3>
-                  <p className="text-xs text-[#78716A] mt-0.5">
+                  <p className="text-xs text-[#948C82] mt-0.5">
                     Target Date: {formatIndianDate(goal.target_date)}
                   </p>
                 </div>
@@ -282,7 +282,7 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
                     type="button"
                     onClick={() => openEditModal(goal)}
                     aria-label={`Edit goal ${goal.goal_name}`}
-                    className="p-2 rounded-xl bg-[#F5EBDD] hover:bg-[#EADBC8] text-[#292725] cursor-pointer"
+                    className="p-2 rounded-xl bg-[#2A2622] hover:bg-[#35302B] text-[#DED6CA] border border-[#DED6CA]/10 cursor-pointer"
                   >
                     <Edit3 className="w-4 h-4" />
                   </button>
@@ -290,29 +290,29 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
                     type="button"
                     onClick={() => handleDeleteGoal(goal.id)}
                     aria-label={`Delete goal ${goal.goal_name}`}
-                    className="p-2 rounded-xl bg-[#B93829]/10 hover:bg-[#B93829]/20 text-[#B93829] cursor-pointer"
+                    className="p-2 rounded-xl bg-[#9E3529]/20 hover:bg-[#9E3529]/30 text-[#DF7366] cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3 p-4 rounded-2xl bg-[#F5EBDD]">
+              <div className="grid grid-cols-3 gap-3 p-4 rounded-2xl bg-[#181614] border border-[#DED6CA]/10">
                 <div>
-                  <p className="text-[11px] text-[#78716A]">Current Saved</p>
-                  <p className="text-sm sm:text-base font-mono-num font-extrabold text-[#2F6F4E] mt-0.5">
+                  <p className="text-[11px] text-[#948C82]">Current Saved</p>
+                  <p className="text-sm sm:text-base font-mono-num font-extrabold text-[#63A681] mt-0.5">
                     {formatINR(goal.current_amount)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-[#78716A]">Target Amount</p>
-                  <p className="text-sm sm:text-base font-mono-num font-extrabold text-[#292725] mt-0.5">
+                  <p className="text-[11px] text-[#948C82]">Target Amount</p>
+                  <p className="text-sm sm:text-base font-mono-num font-extrabold text-[#DED6CA] mt-0.5">
                     {formatINR(goal.target_amount)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-[#78716A]">Remaining</p>
-                  <p className="text-sm sm:text-base font-mono-num font-extrabold text-[#B85C38] mt-0.5">
+                  <p className="text-[11px] text-[#948C82]">Remaining</p>
+                  <p className="text-sm sm:text-base font-mono-num font-extrabold text-[#D48262] mt-0.5">
                     {formatINR(goal.remaining)}
                   </p>
                 </div>
@@ -320,13 +320,13 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs font-mono-num font-bold">
-                  <span className="text-[#4A4642]">Progress</span>
-                  <span className="text-[#292725]">{goal.pct}%</span>
+                  <span className="text-[#B3AAA0]">Progress</span>
+                  <span className="text-[#DED6CA]">{goal.pct}%</span>
                 </div>
-                <div className="w-full h-3 bg-[#EADBC8] rounded-full overflow-hidden">
+                <div className="w-full h-3 bg-[#171513] rounded-full overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all ${
-                      goal.isCompleted ? 'bg-[#2F6F4E]' : 'bg-[#B85C38]'
+                      goal.isCompleted ? 'bg-[#3B7D5A]' : 'bg-[#A35233]'
                     }`}
                     style={{ width: `${goal.pct}%` }}
                   />
@@ -340,7 +340,7 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
                     setContributingGoal(goal);
                     setDepositAmount('2000');
                   }}
-                  className="px-4 py-2.5 rounded-2xl bg-[#292725] hover:bg-[#3D3A37] text-[#F5EBDD] text-xs font-semibold transition-colors cursor-pointer"
+                  className="px-4 py-2.5 rounded-2xl bg-[#2A2622] hover:bg-[#35302B] text-[#DED6CA] border border-[#DED6CA]/15 text-xs font-semibold transition-colors cursor-pointer"
                 >
                   + Update Saved Amount
                 </button>
@@ -349,11 +349,11 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
           ))}
         </div>
       ) : (
-        <div className="p-10 text-center rounded-3xl bg-[#FAF5EE] border border-[#292725]/10 space-y-3">
-          <p className="text-base font-display font-bold text-[#292725]">
+        <div className="p-10 text-center rounded-3xl bg-[#201E1B] border border-[#DED6CA]/10 space-y-3">
+          <p className="text-base font-display font-bold text-[#DED6CA]">
             No savings goals in this view
           </p>
-          <p className="text-xs text-[#78716A]">
+          <p className="text-xs text-[#948C82]">
             Create a goal to start tracking your progress toward future milestones.
           </p>
         </div>
@@ -364,30 +364,30 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 bg-[#292725]/60 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0C0B0A]/75 backdrop-blur-sm flex items-center justify-center p-4"
         >
-          <div className="bg-[#FAF5EE] rounded-[32px] max-w-sm w-full p-6 border border-[#292725]/15 shadow-2xl space-y-4">
+          <div className="bg-[#201E1B] rounded-[32px] max-w-sm w-full p-6 border border-[#DED6CA]/15 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-display font-extrabold text-[#292725]">
+              <h3 className="text-lg font-display font-extrabold text-[#DED6CA]">
                 Add Savings to Goal
               </h3>
               <button
                 type="button"
                 onClick={() => setContributingGoal(null)}
-                className="p-1.5 rounded-full bg-[#F5EBDD] cursor-pointer"
+                className="p-1.5 rounded-full bg-[#2A2622] hover:bg-[#35302B] text-[#DED6CA] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-[#4A4642]">
-              Goal: <strong>{contributingGoal.goal_name}</strong> (Current:{' '}
+            <p className="text-xs text-[#B3AAA0]">
+              Goal: <strong className="text-[#DED6CA]">{contributingGoal.goal_name}</strong> (Current:{' '}
               {formatINR(contributingGoal.current_amount)})
             </p>
             <form onSubmit={handleQuickDeposit} className="space-y-4">
               <div>
                 <label
                   htmlFor="quick-deposit-input"
-                  className="block text-xs font-semibold text-[#292725] mb-1"
+                  className="block text-xs font-semibold text-[#DED6CA] mb-1"
                 >
                   Amount to Add (₹)
                 </label>
@@ -399,21 +399,21 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
                   value={depositAmount}
                   onChange={(e) => setDepositAmount(e.target.value)}
                   required
-                  className="w-full px-4 py-3 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-sm font-mono-num"
+                  className="w-full px-4 py-3 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-sm font-mono-num text-[#DED6CA] focus:outline-none focus:border-[#D48262]"
                 />
               </div>
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setContributingGoal(null)}
-                  className="px-4 py-2 rounded-xl bg-[#EADBC8] text-xs font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#2A2622] hover:bg-[#35302B] text-[#DED6CA] border border-[#DED6CA]/12 text-xs font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2 rounded-xl bg-[#2F6F4E] text-[#FAF5EE] text-xs font-bold cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#2B6145] hover:bg-[#235039] text-[#EEF2EE] text-xs font-bold cursor-pointer"
                 >
                   {isSubmitting ? 'Updating...' : 'Add to Savings'}
                 </button>
@@ -429,13 +429,13 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="goal-modal-title"
-          className="fixed inset-0 z-50 bg-[#292725]/60 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0C0B0A]/75 backdrop-blur-sm flex items-center justify-center p-4"
         >
-          <div className="bg-[#FAF5EE] rounded-[32px] max-w-md w-full p-6 sm:p-7 border border-[#292725]/15 shadow-2xl space-y-5">
+          <div className="bg-[#201E1B] rounded-[32px] max-w-md w-full p-6 sm:p-7 border border-[#DED6CA]/15 shadow-2xl space-y-5">
             <div className="flex items-center justify-between">
               <h3
                 id="goal-modal-title"
-                className="text-xl font-display font-extrabold text-[#292725]"
+                className="text-xl font-display font-extrabold text-[#DED6CA]"
               >
                 {editingGoal ? 'Edit Savings Goal' : 'Create Savings Goal'}
               </h3>
@@ -443,7 +443,7 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
                 type="button"
                 onClick={() => setIsModalOpen(false)}
                 aria-label="Close modal"
-                className="p-2 rounded-full bg-[#F5EBDD] text-[#292725] cursor-pointer"
+                className="p-2 rounded-full bg-[#2A2622] hover:bg-[#35302B] text-[#DED6CA] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -452,7 +452,7 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
             {formError && (
               <div
                 role="alert"
-                className="p-3 rounded-2xl bg-[#B93829]/10 text-[#B93829] text-xs font-medium"
+                className="p-3 rounded-2xl bg-[#9E3529]/20 border border-[#DF7366]/25 text-[#DF7366] text-xs font-medium"
               >
                 {formError}
               </div>
@@ -462,7 +462,7 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
               <div>
                 <label
                   htmlFor="goal-name"
-                  className="block text-xs font-semibold text-[#292725] mb-1"
+                  className="block text-xs font-semibold text-[#DED6CA] mb-1"
                 >
                   Goal Name
                 </label>
@@ -473,7 +473,7 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
                   onChange={(e) => setGoalName(e.target.value)}
                   placeholder="e.g., Emergency fund or New laptop"
                   required
-                  className="w-full px-4 py-3 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-sm text-[#292725]"
+                  className="w-full px-4 py-3 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-sm text-[#DED6CA] placeholder:text-[#948C82] focus:outline-none focus:border-[#D48262]"
                 />
               </div>
 
@@ -481,7 +481,7 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
                 <div>
                   <label
                     htmlFor="goal-target"
-                    className="block text-xs font-semibold text-[#292725] mb-1"
+                    className="block text-xs font-semibold text-[#DED6CA] mb-1"
                   >
                     Target Amount (₹)
                   </label>
@@ -494,14 +494,14 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
                     onChange={(e) => setTargetAmount(e.target.value)}
                     placeholder="100000"
                     required
-                    className="w-full px-4 py-3 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-sm font-mono-num text-[#292725]"
+                    className="w-full px-4 py-3 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-sm font-mono-num text-[#DED6CA] placeholder:text-[#948C82] focus:outline-none focus:border-[#D48262]"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="goal-current"
-                    className="block text-xs font-semibold text-[#292725] mb-1"
+                    className="block text-xs font-semibold text-[#DED6CA] mb-1"
                   >
                     Current Saved (₹)
                   </label>
@@ -514,7 +514,7 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
                     onChange={(e) => setCurrentAmount(e.target.value)}
                     placeholder="25000"
                     required
-                    className="w-full px-4 py-3 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-sm font-mono-num text-[#292725]"
+                    className="w-full px-4 py-3 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-sm font-mono-num text-[#DED6CA] placeholder:text-[#948C82] focus:outline-none focus:border-[#D48262]"
                   />
                 </div>
               </div>
@@ -522,7 +522,7 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
               <div>
                 <label
                   htmlFor="goal-date"
-                  className="block text-xs font-semibold text-[#292725] mb-1"
+                  className="block text-xs font-semibold text-[#DED6CA] mb-1"
                 >
                   Target Completion Date
                 </label>
@@ -532,7 +532,7 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
                   value={targetDate}
                   onChange={(e) => setTargetDate(e.target.value)}
                   required
-                  className="w-full px-4 py-3 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-sm font-mono-num text-[#292725]"
+                  className="w-full px-4 py-3 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-sm font-mono-num text-[#DED6CA] focus:outline-none focus:border-[#D48262]"
                 />
               </div>
 
@@ -540,14 +540,14 @@ export const SavingsGoalsView: React.FC<SavingsGoalsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-5 py-2.5 rounded-2xl bg-[#EADBC8] text-[#292725] text-xs font-semibold cursor-pointer"
+                  className="px-5 py-2.5 rounded-2xl bg-[#2A2622] hover:bg-[#35302B] text-[#DED6CA] border border-[#DED6CA]/12 text-xs font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-6 py-2.5 rounded-2xl bg-[#B85C38] hover:bg-[#9B492A] text-[#FAF5EE] text-xs font-display font-bold cursor-pointer"
+                  className="px-6 py-2.5 rounded-2xl bg-[#A35233] hover:bg-[#8C452A] text-[#F0E9DF] text-xs font-display font-bold cursor-pointer"
                 >
                   {isSubmitting ? 'Saving...' : editingGoal ? 'Update Goal' : 'Create Goal'}
                 </button>

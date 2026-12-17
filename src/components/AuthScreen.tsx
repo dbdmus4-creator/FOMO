@@ -31,26 +31,26 @@ export const AuthScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5EBDD] text-[#292725] flex flex-col justify-center items-center px-4 py-8">
+    <div className="min-h-screen bg-[#161513] text-[#DED6CA] flex flex-col justify-center items-center px-4 py-8">
       {/* Main Sign In Card Container */}
       <div
         data-testid="auth-signin-card"
-        className="max-w-4xl w-full bg-[#FAF5EE] rounded-[36px] border border-[#292725]/10 shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12"
+        className="max-w-4xl w-full bg-[#201E1B] rounded-[36px] border border-[#DED6CA]/12 shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12"
       >
         {/* Left Brand Panel */}
-        <div className="lg:col-span-5 bg-[#292725] text-[#F5EBDD] p-8 sm:p-10 flex flex-col justify-between">
+        <div className="lg:col-span-5 bg-[#12110F] text-[#DED6CA] p-8 sm:p-10 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-[#DED6CA]/10">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-2xl font-display font-extrabold tracking-tight text-[#FAF5EE]">
-                FOMO<span className="text-[#B85C38]">.</span>
+              <span className="text-2xl font-display font-extrabold tracking-tight text-[#DED6CA]">
+                FOMO<span className="text-[#D48262]">.</span>
               </span>
-              <span className="text-xs font-mono-num text-[#EADBC8]/75">₹ INR</span>
+              <span className="text-xs font-mono-num text-[#948C82]">₹ INR</span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-display font-extrabold leading-tight text-[#FAF5EE]">
+            <h1 className="text-2xl sm:text-3xl font-display font-extrabold leading-tight text-[#DED6CA]">
               Sign in to your financial workspace.
             </h1>
-            <p className="text-xs sm:text-sm text-[#EADBC8]/80 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#B3AAA0] leading-relaxed">
               Manage daily income and expenses, track monthly household budgets, build savings
               goals, and discover personalized government schemes.
             </p>
@@ -60,14 +60,14 @@ export const AuthScreen: React.FC = () => {
             <SculpturalRingsArtwork className="w-36 h-36 sm:w-40 sm:h-40" />
           </div>
 
-          <div className="space-y-2 border-t border-[#F5EBDD]/15 pt-5">
-            <div className="flex items-center gap-2 text-[#FAF5EE]">
-              <ShieldCheck className="w-4 h-4 text-[#B85C38] shrink-0" />
-              <span className="text-xs font-display font-bold tracking-wide text-[#FAF5EE]">
+          <div className="space-y-2 border-t border-[#DED6CA]/12 pt-5">
+            <div className="flex items-center gap-2 text-[#DED6CA]">
+              <ShieldCheck className="w-4 h-4 text-[#D48262] shrink-0" />
+              <span className="text-xs font-display font-bold tracking-wide text-[#DED6CA]">
                 Your data stays private
               </span>
             </div>
-            <p className="text-xs leading-relaxed text-[#EADBC8]/90">
+            <p className="text-xs leading-relaxed text-[#948C82]">
               All your income, household budgets, and savings goals are securely kept inside your
               personal account.
             </p>
@@ -77,13 +77,13 @@ export const AuthScreen: React.FC = () => {
         {/* Right One-Click Google Sign-In Panel */}
         <div className="lg:col-span-7 p-8 sm:p-12 flex flex-col justify-center space-y-7">
           <div className="space-y-2">
-            <span className="text-xs font-display font-bold uppercase tracking-wider text-[#B85C38]">
+            <span className="text-xs font-display font-bold uppercase tracking-wider text-[#D48262]">
               Personal Finance & Cloud Sync
             </span>
-            <h2 className="text-2xl sm:text-3xl font-display font-extrabold text-[#292725]">
+            <h2 className="text-2xl sm:text-3xl font-display font-extrabold text-[#DED6CA]">
               Welcome to FOMO
             </h2>
-            <p className="text-xs sm:text-sm text-[#4A4642] leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#B3AAA0] leading-relaxed">
               Sign in once with your Google account. Your profile, ₹ INR ledgers, budgets, and
               savings goals are permanently saved in the cloud and stay ready whenever you return.
             </p>
@@ -92,7 +92,7 @@ export const AuthScreen: React.FC = () => {
           {error && (
             <div
               role="alert"
-              className="p-3.5 rounded-2xl bg-[#B93829]/10 border border-[#B93829]/30 text-[#B93829] text-xs font-medium"
+              className="p-3.5 rounded-2xl bg-[#9E3529]/20 border border-[#DF7366]/35 text-[#DF7366] text-xs font-medium"
             >
               {error}
             </div>
@@ -104,10 +104,10 @@ export const AuthScreen: React.FC = () => {
               data-testid="google-signin-btn"
               onClick={handleGoogleSignIn}
               disabled={isSubmitting}
-              className="w-full py-4 px-6 rounded-2xl bg-[#292725] hover:bg-[#3A3734] text-[#FAF5EE] font-display font-bold text-sm shadow-md transition-all cursor-pointer disabled:opacity-60 flex items-center justify-between gap-3"
+              className="w-full py-4 px-6 rounded-2xl bg-[#2A2622] hover:bg-[#35302B] border border-[#DED6CA]/15 text-[#DED6CA] font-display font-bold text-sm shadow-md transition-all cursor-pointer disabled:opacity-60 flex items-center justify-between gap-3"
             >
               <span className="flex items-center gap-3">
-                <span className="w-7 h-7 rounded-full bg-[#FAF5EE] flex items-center justify-center shrink-0">
+                <span className="w-7 h-7 rounded-full bg-[#DED6CA] flex items-center justify-center shrink-0">
                   <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
                     <path
                       fill="#4285F4"
@@ -129,21 +129,21 @@ export const AuthScreen: React.FC = () => {
                 </span>
                 <span>{isSubmitting ? 'Connecting to Google...' : 'Continue with Google'}</span>
               </span>
-              <ArrowRight className="w-4 h-4 text-[#B85C38]" />
+              <ArrowRight className="w-4 h-4 text-[#D48262]" />
             </button>
 
-            <div className="p-4 rounded-2xl bg-[#F5EBDD] border border-[#292725]/10 space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-display font-bold text-[#292725]">
-                <Cloud className="w-4 h-4 text-[#B85C38]" />
+            <div className="p-4 rounded-2xl bg-[#181614] border border-[#DED6CA]/10 space-y-2.5">
+              <div className="flex items-center gap-2 text-xs font-display font-bold text-[#DED6CA]">
+                <Cloud className="w-4 h-4 text-[#D48262]" />
                 <span>Persistent Cloud Account</span>
               </div>
-              <ul className="space-y-1.5 text-xs text-[#4A4642]">
+              <ul className="space-y-1.5 text-xs text-[#B3AAA0]">
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#2F6F4E] shrink-0" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#63A681] shrink-0" />
                   <span>New accounts begin cleanly with zero pre-filled entries</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#2F6F4E] shrink-0" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#63A681] shrink-0" />
                   <span>Stay signed in across reloads until you choose Sign Out</span>
                 </li>
               </ul>

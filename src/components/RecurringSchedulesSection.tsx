@@ -57,12 +57,12 @@ export const RecurringFormFields: React.FC<RecurringFormFieldsProps> = ({
       : startDate || todayIso;
 
   return (
-    <div className="p-4 rounded-2xl bg-[#F5EBDD] border border-[#292725]/12 space-y-3.5">
+    <div className="p-4 rounded-2xl bg-[#181614] border border-[#DED6CA]/12 space-y-3.5">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label
             htmlFor={`recurring-frequency-${type}`}
-            className="block text-xs font-semibold text-[#292725] mb-1"
+            className="block text-xs font-semibold text-[#DED6CA] mb-1"
           >
             Repeat Cadence
           </label>
@@ -72,7 +72,7 @@ export const RecurringFormFields: React.FC<RecurringFormFieldsProps> = ({
             onChange={(e) =>
               onChange({ ...state, frequency: e.target.value as RecurringFrequency })
             }
-            className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF5EE] border border-[#292725]/15 text-xs font-medium text-[#292725] focus:outline-none focus:border-[#B85C38]"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-[#201E1B] border border-[#DED6CA]/15 text-xs font-medium text-[#DED6CA] focus:outline-none focus:border-[#D48262]"
           >
             {(Object.keys(FREQUENCY_LABELS) as RecurringFrequency[]).map((freq) => (
               <option key={freq} value={freq}>
@@ -85,7 +85,7 @@ export const RecurringFormFields: React.FC<RecurringFormFieldsProps> = ({
         <div>
           <label
             htmlFor={`recurring-reminder-${type}`}
-            className="block text-xs font-semibold text-[#292725] mb-1"
+            className="block text-xs font-semibold text-[#DED6CA] mb-1"
           >
             Reminder Alert
           </label>
@@ -98,7 +98,7 @@ export const RecurringFormFields: React.FC<RecurringFormFieldsProps> = ({
                 reminderDaysBefore: Number(e.target.value) as RecurringReminderLeadDays,
               })
             }
-            className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF5EE] border border-[#292725]/15 text-xs font-medium text-[#292725] focus:outline-none focus:border-[#B85C38]"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-[#201E1B] border border-[#DED6CA]/15 text-xs font-medium text-[#DED6CA] focus:outline-none focus:border-[#D48262]"
           >
             {REMINDER_LEAD_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -110,17 +110,17 @@ export const RecurringFormFields: React.FC<RecurringFormFieldsProps> = ({
       </div>
 
       <div>
-        <span className="block text-xs font-semibold text-[#292725] mb-1.5">
+        <span className="block text-xs font-semibold text-[#DED6CA] mb-1.5">
           When Due Date Arrives
         </span>
-        <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#EADBC8]/70">
+        <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#26231F] border border-[#DED6CA]/10">
           <button
             type="button"
             onClick={() => onChange({ ...state, executionMode: 'auto' })}
             className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
               state.executionMode === 'auto'
-                ? 'bg-[#292725] text-[#FAF5EE] shadow-sm'
-                : 'text-[#4A4642] hover:text-[#292725]'
+                ? 'bg-[#A35233] text-[#F0E9DF] shadow-sm'
+                : 'text-[#B3AAA0] hover:text-[#DED6CA]'
             }`}
           >
             Auto-post
@@ -130,14 +130,14 @@ export const RecurringFormFields: React.FC<RecurringFormFieldsProps> = ({
             onClick={() => onChange({ ...state, executionMode: 'confirm' })}
             className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
               state.executionMode === 'confirm'
-                ? 'bg-[#292725] text-[#FAF5EE] shadow-sm'
-                : 'text-[#4A4642] hover:text-[#292725]'
+                ? 'bg-[#A35233] text-[#F0E9DF] shadow-sm'
+                : 'text-[#B3AAA0] hover:text-[#DED6CA]'
             }`}
           >
             Ask me first
           </button>
         </div>
-        <p className="text-[11px] text-[#78716A] mt-1.5">
+        <p className="text-[11px] text-[#948C82] mt-1.5">
           {state.executionMode === 'auto'
             ? `Automatically creates this ${type} entry whenever its scheduled date arrives.`
             : 'Queues this item on your Overview reminders so you can confirm or adjust the amount.'}
@@ -147,7 +147,7 @@ export const RecurringFormFields: React.FC<RecurringFormFieldsProps> = ({
       <div>
         <label
           htmlFor={`recurring-end-date-${type}`}
-          className="block text-xs font-semibold text-[#292725] mb-1"
+          className="block text-xs font-semibold text-[#DED6CA] mb-1"
         >
           End Date (Optional)
         </label>
@@ -157,12 +157,12 @@ export const RecurringFormFields: React.FC<RecurringFormFieldsProps> = ({
           min={startDate || undefined}
           value={state.endDate}
           onChange={(e) => onChange({ ...state, endDate: e.target.value })}
-          className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF5EE] border border-[#292725]/15 text-xs font-mono-num text-[#292725] focus:outline-none focus:border-[#B85C38]"
+          className="w-full px-3.5 py-2.5 rounded-xl bg-[#201E1B] border border-[#DED6CA]/15 text-xs font-mono-num text-[#DED6CA] focus:outline-none focus:border-[#D48262]"
         />
       </div>
 
-      <p className="text-[11px] font-medium text-[#4A4642] pt-1 border-t border-[#292725]/10">
-        Next scheduled occurrence: <span className="font-mono-num font-bold text-[#292725]">{formatIndianDate(previewNext)}</span>
+      <p className="text-[11px] font-medium text-[#B3AAA0] pt-1 border-t border-[#DED6CA]/10">
+        Next scheduled occurrence: <span className="font-mono-num font-bold text-[#DED6CA]">{formatIndianDate(previewNext)}</span>
       </p>
     </div>
   );
@@ -336,24 +336,24 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
   return (
     <div
       data-testid={`recurring-panel-${type}`}
-      className="bg-[#FAF5EE] rounded-[32px] p-6 border border-[#292725]/10 space-y-4"
+      className="bg-[#201E1B] rounded-[32px] p-6 border border-[#DED6CA]/10 space-y-4"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#292725]/10 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#DED6CA]/10 pb-4">
         <div className="flex items-start gap-3">
           <div
             className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
               type === 'income'
-                ? 'bg-[#2F6F4E]/15 text-[#2F6F4E]'
-                : 'bg-[#B85C38]/15 text-[#B85C38]'
+                ? 'bg-[#2B6145]/20 text-[#63A681]'
+                : 'bg-[#A35233]/20 text-[#D48262]'
             }`}
           >
             <Repeat className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-display font-extrabold text-[#292725]">
+            <h2 className="text-lg font-display font-extrabold text-[#DED6CA]">
               Recurring {type === 'income' ? 'Income' : 'Expense'} Schedules ({rules.length})
             </h2>
-            <p className="text-xs text-[#78716A]">
+            <p className="text-xs text-[#948C82]">
               {activeCount} active schedule{activeCount === 1 ? '' : 's'} · Automatic posting or confirmation reminders
             </p>
           </div>
@@ -363,7 +363,7 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
           type="button"
           data-testid={`new-recurring-${type}-btn`}
           onClick={openCreateModal}
-          className="px-4 py-2.5 rounded-2xl bg-[#292725] hover:bg-[#3D3A37] text-[#FAF5EE] text-xs font-display font-bold flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap shrink-0"
+          className="px-4 py-2.5 rounded-2xl bg-[#2A2622] hover:bg-[#35302B] text-[#DED6CA] border border-[#DED6CA]/15 text-xs font-display font-bold flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap shrink-0"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>New Recurring Schedule</span>
@@ -371,7 +371,7 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
       </div>
 
       {rules.length > 0 ? (
-        <div className="divide-y divide-[#292725]/10">
+        <div className="divide-y divide-[#DED6CA]/10">
           {rules.map((rule) => {
             const reminderLabel =
               REMINDER_LEAD_OPTIONS.find((o) => o.value === rule.reminder_days_before)?.label ||
@@ -382,31 +382,31 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
             return (
               <div
                 key={rule.id}
-                className="py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-2 rounded-2xl hover:bg-[#F5EBDD]/60 transition-colors"
+                className="py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-2 rounded-2xl hover:bg-[#2A2622]/70 transition-colors"
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-display font-bold text-[#292725] truncate">
+                    <p className="text-sm font-display font-bold text-[#DED6CA] truncate">
                       {rule.description}
                     </p>
                     {rule.status === 'paused' && (
-                      <span className="text-[11px] font-semibold text-[#C97A2B]">
+                      <span className="text-[11px] font-semibold text-[#D49653]">
                         · Paused
                       </span>
                     )}
                     {rule.status === 'completed' && (
-                      <span className="text-[11px] font-semibold text-[#78716A]">
+                      <span className="text-[11px] font-semibold text-[#948C82]">
                         · Ended
                       </span>
                     )}
                     {pendingCount > 0 && (
-                      <span className="text-[11px] font-bold text-[#B85C38]">
+                      <span className="text-[11px] font-bold text-[#D48262]">
                         · {pendingCount} awaiting confirmation
                       </span>
                     )}
                   </div>
 
-                  <p className="text-xs text-[#78716A] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <p className="text-xs text-[#948C82] flex flex-wrap items-center gap-x-2 gap-y-0.5">
                     <span>{rule.category}</span>
                     <span aria-hidden="true">·</span>
                     <span>{FREQUENCY_LABELS[rule.frequency]}</span>
@@ -420,7 +420,7 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
                     {rule.status !== 'completed' && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="inline-flex items-center gap-1 font-medium text-[#4A4642]">
+                        <span className="inline-flex items-center gap-1 font-medium text-[#B3AAA0]">
                           <CalendarClock className="w-3 h-3" />
                           Next:{' '}
                           <span className="font-mono-num">{formatIndianDate(rule.next_due_date)}</span>
@@ -433,7 +433,7 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
                 <div className="flex flex-wrap items-center justify-between lg:justify-end gap-3 shrink-0">
                   <span
                     className={`text-base font-mono-num font-extrabold ${
-                      type === 'income' ? 'text-[#2F6F4E]' : 'text-[#292725]'
+                      type === 'income' ? 'text-[#63A681]' : 'text-[#DED6CA]'
                     }`}
                   >
                     {type === 'income' ? '+' : '-'}
@@ -453,7 +453,7 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
                               ? `Pause ${rule.description}`
                               : `Resume ${rule.description}`
                           }
-                          className="p-2 rounded-xl bg-[#F5EBDD] hover:bg-[#EADBC8] text-[#292725] transition-colors cursor-pointer disabled:opacity-50"
+                          className="p-2 rounded-xl bg-[#2A2622] hover:bg-[#35302B] text-[#DED6CA] border border-[#DED6CA]/10 transition-colors cursor-pointer disabled:opacity-50"
                         >
                           {rule.status === 'active' ? (
                             <Pause className="w-4 h-4" />
@@ -468,7 +468,7 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
                           onClick={() => handleSkipNext(rule.id)}
                           title="Skip next occurrence"
                           aria-label={`Skip next occurrence for ${rule.description}`}
-                          className="p-2 rounded-xl bg-[#F5EBDD] hover:bg-[#EADBC8] text-[#292725] transition-colors cursor-pointer disabled:opacity-40"
+                          className="p-2 rounded-xl bg-[#2A2622] hover:bg-[#35302B] text-[#DED6CA] border border-[#DED6CA]/10 transition-colors cursor-pointer disabled:opacity-40"
                         >
                           <SkipForward className="w-4 h-4" />
                         </button>
@@ -481,7 +481,7 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
                       onClick={() => openEditModal(rule)}
                       title="Edit schedule"
                       aria-label={`Edit schedule ${rule.description}`}
-                      className="p-2 rounded-xl bg-[#F5EBDD] hover:bg-[#EADBC8] text-[#292725] transition-colors cursor-pointer disabled:opacity-50"
+                      className="p-2 rounded-xl bg-[#2A2622] hover:bg-[#35302B] text-[#DED6CA] border border-[#DED6CA]/10 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
@@ -492,7 +492,7 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
                       onClick={() => handleDeleteRule(rule.id)}
                       title="Delete schedule"
                       aria-label={`Delete schedule ${rule.description}`}
-                      className="p-2 rounded-xl bg-[#B93829]/10 hover:bg-[#B93829]/20 text-[#B93829] transition-colors cursor-pointer disabled:opacity-50"
+                      className="p-2 rounded-xl bg-[#9E3529]/20 hover:bg-[#9E3529]/30 text-[#DF7366] transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -503,12 +503,12 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
           })}
         </div>
       ) : (
-        <div className="p-6 rounded-2xl bg-[#F5EBDD] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="p-6 rounded-2xl bg-[#181614] border border-[#DED6CA]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <p className="text-sm font-display font-bold text-[#292725]">
+            <p className="text-sm font-display font-bold text-[#DED6CA]">
               No recurring {type === 'income' ? 'income sources' : 'bills or expenses'} scheduled yet
             </p>
-            <p className="text-xs text-[#78716A]">
+            <p className="text-xs text-[#948C82]">
               {type === 'income'
                 ? 'Schedule monthly salaries, stipends, or allowances for automatic logging and advance reminders.'
                 : 'Schedule house rent, EMIs, Wi-Fi, or utility bills so FOMO reminds you before every due date.'}
@@ -517,7 +517,7 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
           <button
             type="button"
             onClick={openCreateModal}
-            className="px-4 py-2.5 rounded-2xl bg-[#B85C38] hover:bg-[#9B492A] text-[#FAF5EE] text-xs font-display font-bold cursor-pointer whitespace-nowrap shrink-0"
+            className="px-4 py-2.5 rounded-2xl bg-[#A35233] hover:bg-[#8C452A] text-[#F0E9DF] text-xs font-display font-bold cursor-pointer whitespace-nowrap shrink-0"
           >
             Schedule First {type === 'income' ? 'Income' : 'Bill'}
           </button>
@@ -530,13 +530,13 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
           role="dialog"
           aria-modal="true"
           aria-labelledby={`recurring-modal-title-${type}`}
-          className="fixed inset-0 z-50 bg-[#292725]/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-[#0C0B0A]/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
         >
-          <div className="bg-[#FAF5EE] rounded-[32px] max-w-md w-full p-6 sm:p-7 border border-[#292725]/15 shadow-2xl space-y-5 my-auto">
+          <div className="bg-[#201E1B] rounded-[32px] max-w-md w-full p-6 sm:p-7 border border-[#DED6CA]/15 shadow-2xl space-y-5 my-auto">
             <div className="flex items-center justify-between">
               <h3
                 id={`recurring-modal-title-${type}`}
-                className="text-xl font-display font-extrabold text-[#292725]"
+                className="text-xl font-display font-extrabold text-[#DED6CA]"
               >
                 {editingRule
                   ? `Edit Recurring ${type === 'income' ? 'Income' : 'Expense'}`
@@ -546,7 +546,7 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
                 type="button"
                 onClick={closeModal}
                 aria-label="Close modal"
-                className="p-2 rounded-full bg-[#F5EBDD] text-[#292725] hover:bg-[#EADBC8] cursor-pointer"
+                className="p-2 rounded-full bg-[#2A2622] text-[#DED6CA] hover:bg-[#35302B] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -555,7 +555,7 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
             {formError && (
               <div
                 role="alert"
-                className="p-3 rounded-2xl bg-[#B93829]/10 text-[#B93829] text-xs font-medium"
+                className="p-3 rounded-2xl bg-[#9E3529]/20 border border-[#DF7366]/25 text-[#DF7366] text-xs font-medium"
               >
                 {formError}
               </div>
@@ -565,7 +565,7 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
               <div>
                 <label
                   htmlFor={`sched-amount-${type}`}
-                  className="block text-xs font-semibold text-[#292725] mb-1"
+                  className="block text-xs font-semibold text-[#DED6CA] mb-1"
                 >
                   Amount (₹ / INR)
                 </label>
@@ -578,14 +578,14 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder={type === 'income' ? 'e.g., 65000' : 'e.g., 18000'}
                   required
-                  className="w-full px-4 py-3 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-sm font-mono-num text-[#292725] focus:outline-none focus:border-[#B85C38]"
+                  className="w-full px-4 py-3 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-sm font-mono-num text-[#DED6CA] placeholder:text-[#948C82] focus:outline-none focus:border-[#D48262]"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor={`sched-category-${type}`}
-                  className="block text-xs font-semibold text-[#292725] mb-1"
+                  className="block text-xs font-semibold text-[#DED6CA] mb-1"
                 >
                   Category
                 </label>
@@ -593,7 +593,7 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
                   id={`sched-category-${type}`}
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full px-4 py-3 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-sm text-[#292725] focus:outline-none focus:border-[#B85C38]"
+                  className="w-full px-4 py-3 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-sm text-[#DED6CA] focus:outline-none focus:border-[#D48262]"
                 >
                   {categories.map((cat) => (
                     <option key={cat} value={cat}>
@@ -606,7 +606,7 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
               <div>
                 <label
                   htmlFor={`sched-desc-${type}`}
-                  className="block text-xs font-semibold text-[#292725] mb-1"
+                  className="block text-xs font-semibold text-[#DED6CA] mb-1"
                 >
                   Description
                 </label>
@@ -621,7 +621,7 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
                       : 'e.g., Apartment Rent or Fiber Broadband'
                   }
                   required
-                  className="w-full px-4 py-3 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-sm text-[#292725] focus:outline-none focus:border-[#B85C38]"
+                  className="w-full px-4 py-3 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-sm text-[#DED6CA] placeholder:text-[#948C82] focus:outline-none focus:border-[#D48262]"
                 />
               </div>
 
@@ -629,7 +629,7 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
                 <div>
                   <label
                     htmlFor={`sched-start-${type}`}
-                    className="block text-xs font-semibold text-[#292725] mb-1"
+                    className="block text-xs font-semibold text-[#DED6CA] mb-1"
                   >
                     Start Date
                   </label>
@@ -642,7 +642,7 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
                       if (!editingRule) setNextDueDate(e.target.value);
                     }}
                     required
-                    className="w-full px-3.5 py-2.5 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-xs font-mono-num text-[#292725] focus:outline-none focus:border-[#B85C38]"
+                    className="w-full px-3.5 py-2.5 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-xs font-mono-num text-[#DED6CA] focus:outline-none focus:border-[#D48262]"
                   />
                 </div>
 
@@ -650,7 +650,7 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
                   <div>
                     <label
                       htmlFor={`sched-next-${type}`}
-                      className="block text-xs font-semibold text-[#292725] mb-1"
+                      className="block text-xs font-semibold text-[#DED6CA] mb-1"
                     >
                       Next Due Date
                     </label>
@@ -660,7 +660,7 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
                       value={nextDueDate}
                       onChange={(e) => setNextDueDate(e.target.value)}
                       required
-                      className="w-full px-3.5 py-2.5 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-xs font-mono-num text-[#292725] focus:outline-none focus:border-[#B85C38]"
+                      className="w-full px-3.5 py-2.5 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-xs font-mono-num text-[#DED6CA] focus:outline-none focus:border-[#D48262]"
                     />
                   </div>
                 )}
@@ -677,14 +677,14 @@ export const RecurringSchedulesPanel: React.FC<RecurringSchedulesPanelProps> = (
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="px-5 py-2.5 rounded-2xl bg-[#EADBC8] text-[#292725] text-xs font-semibold cursor-pointer"
+                  className="px-5 py-2.5 rounded-2xl bg-[#2A2622] hover:bg-[#35302B] text-[#DED6CA] border border-[#DED6CA]/12 text-xs font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-6 py-2.5 rounded-2xl bg-[#B85C38] hover:bg-[#9B492A] text-[#FAF5EE] text-xs font-display font-bold cursor-pointer disabled:opacity-60"
+                  className="px-6 py-2.5 rounded-2xl bg-[#A35233] hover:bg-[#8C452A] text-[#F0E9DF] text-xs font-display font-bold cursor-pointer disabled:opacity-60"
                 >
                   {isSubmitting
                     ? 'Saving...'

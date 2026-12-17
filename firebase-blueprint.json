@@ -46,6 +46,12 @@
           "type": "number",
           "description": "Number of members in the household (1 to 20)."
         },
+        "active_household_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Optional active shared household document ID."
+        },
         "notification_preferences": {
           "type": "object",
           "description": "Boolean flags for budget alerts, goal reminders, scheme updates, monthly summaries, and recurring reminders."
@@ -115,6 +121,10 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
+        "statement_ref": {
+          "type": "string",
+          "maxLength": 80
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -161,6 +171,10 @@
           "type": "string",
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "statement_ref": {
+          "type": "string",
+          "maxLength": 80
         },
         "createdAt": {
           "type": "string",
@@ -459,6 +473,126 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "HouseholdRecord": {
+      "title": "HouseholdRecord",
+      "description": "A shared family household workspace with invite code and owner identity.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "invite_code": { "type": "string", "minLength": 6, "maxLength": 16, "pattern": "^[A-Z0-9\\-]+$" },
+        "owner_uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "invite_code", "owner_uid", "createdAt", "updatedAt"]
+    },
+    "HouseholdInviteRecord": {
+      "title": "HouseholdInviteRecord",
+      "description": "Lookup record keyed by invite_code allowing verified users with the code to join a household.",
+      "type": "object",
+      "properties": {
+        "invite_code": { "type": "string", "minLength": 6, "maxLength": 16, "pattern": "^[A-Z0-9\\-]+$" },
+        "householdId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "household_name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "owner_uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["invite_code", "householdId", "household_name", "owner_uid", "active", "createdAt", "updatedAt"]
+    },
+    "HouseholdMemberRecord": {
+      "title": "HouseholdMemberRecord",
+      "description": "Membership document inside a household workspace.",
+      "type": "object",
+      "properties": {
+        "householdId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 254 },
+        "role": { "type": "string", "enum": ["owner", "member"], "maxLength": 16 },
+        "invite_code": { "type": "string", "maxLength": 16, "pattern": "^[A-Z0-9\\-]+$" },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["householdId", "uid", "name", "email", "role", "joinedAt", "updatedAt"]
+    },
+    "HouseholdLedgerRecord": {
+      "title": "HouseholdLedgerRecord",
+      "description": "A shared household income or expense transaction in INR.",
+      "type": "object",
+      "properties": {
+        "householdId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "added_by_uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "added_by_name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "amount": { "type": "number" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "transaction_date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "statement_ref": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["householdId", "added_by_uid", "added_by_name", "amount", "category", "description", "transaction_date", "createdAt", "updatedAt"]
+    },
+    "HouseholdBudgetRecord": {
+      "title": "HouseholdBudgetRecord",
+      "description": "A shared monthly household budget allocation in INR.",
+      "type": "object",
+      "properties": {
+        "householdId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "added_by_uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "added_by_name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "allocated_amount": { "type": "number" },
+        "month": { "type": "number" },
+        "year": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["householdId", "added_by_uid", "added_by_name", "category", "allocated_amount", "month", "year", "createdAt", "updatedAt"]
+    },
+    "SplitExpenseRecord": {
+      "title": "SplitExpenseRecord",
+      "description": "A shared bill or IOU tracking who paid, per-participant split shares, settlement status, and optional personal expense link.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "total_amount": { "type": "number" },
+        "my_share_amount": { "type": "number" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "transaction_date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "paid_by": { "type": "string", "enum": ["you", "other"], "maxLength": 16 },
+        "payer_name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "split_type": { "type": "string", "enum": ["equal", "exact"], "maxLength": 16 },
+        "participants": { "type": "array", "description": "Bounded list (up to 10) of split participants and their share amounts." },
+        "include_my_share_in_expenses": { "type": "boolean" },
+        "linked_expense_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["open", "settled"], "maxLength": 16 },
+        "notes": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "title",
+        "total_amount",
+        "my_share_amount",
+        "category",
+        "transaction_date",
+        "paid_by",
+        "payer_name",
+        "split_type",
+        "participants",
+        "include_my_share_in_expenses",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -489,6 +623,34 @@
     "/users/{userId}/recurring_rules/{ruleId}": {
       "schema": { "$ref": "#/entities/RecurringRuleRecord" },
       "description": "User-owned recurring income and expense schedules."
+    },
+    "/users/{userId}/split_expenses/{splitId}": {
+      "schema": { "$ref": "#/entities/SplitExpenseRecord" },
+      "description": "User-owned split bills and IOU records."
+    },
+    "/households/{householdId}": {
+      "schema": { "$ref": "#/entities/HouseholdRecord" },
+      "description": "Shared family household workspace document."
+    },
+    "/household_invites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/HouseholdInviteRecord" },
+      "description": "Direct-lookup invite code mapping to join a shared family household."
+    },
+    "/households/{householdId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/HouseholdMemberRecord" },
+      "description": "Verified members belonging to a shared household."
+    },
+    "/households/{householdId}/incomes/{incomeId}": {
+      "schema": { "$ref": "#/entities/HouseholdLedgerRecord" },
+      "description": "Shared household income entries."
+    },
+    "/households/{householdId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/HouseholdLedgerRecord" },
+      "description": "Shared household expense entries."
+    },
+    "/households/{householdId}/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/HouseholdBudgetRecord" },
+      "description": "Shared household monthly budget allocations."
     }
   }
 }

@@ -53,14 +53,14 @@ export const FinancialInsightsView: React.FC<FinancialInsightsViewProps> = ({
   return (
     <div className="space-y-7 pb-10">
       {/* Header */}
-      <div className="bg-[#FAF5EE] rounded-[32px] p-6 border border-[#292725]/10 space-y-1.5">
-        <span className="text-xs font-semibold text-[#B85C38]">
+      <div className="bg-[#201E1B] rounded-[32px] p-6 border border-[#DED6CA]/10 space-y-1.5">
+        <span className="text-xs font-semibold text-[#D48262]">
           100% Data-Driven Financial Habits Analysis
         </span>
-        <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-[#292725]">
+        <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-[#DED6CA]">
           Intelligent Financial Insights
         </h1>
-        <p className="text-xs text-[#78716A] max-w-2xl">
+        <p className="text-xs text-[#948C82] max-w-2xl">
           Every insight below is dynamically calculated from your recorded income, expenses,
           category budgets, and savings goals.
         </p>
@@ -68,51 +68,51 @@ export const FinancialInsightsView: React.FC<FinancialInsightsViewProps> = ({
 
       {/* Top Key Habit Ratios */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div className="bg-[#292725] text-[#F5EBDD] rounded-[28px] p-6 space-y-2">
+        <div className="bg-[#12110F] text-[#DED6CA] rounded-[28px] p-6 border border-[#DED6CA]/12 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-[#EADBC8]">Monthly Savings Rate</span>
-            <PiggyBank className="w-5 h-5 text-[#B85C38]" />
+            <span className="text-xs text-[#B3AAA0]">Monthly Savings Rate</span>
+            <PiggyBank className="w-5 h-5 text-[#D48262]" />
           </div>
           <p className="text-3xl font-display font-extrabold font-mono-num">
             {savingsRatePercent}%
           </p>
-          <p className="text-xs text-[#EADBC8]/80">
+          <p className="text-xs text-[#948C82]">
             Net monthly cash surplus: {formatINR(netMonthlySavings)}
           </p>
         </div>
 
-        <div className="bg-[#FAF5EE] rounded-[28px] p-6 border border-[#292725]/10 space-y-2">
+        <div className="bg-[#201E1B] rounded-[28px] p-6 border border-[#DED6CA]/10 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#4A4642]">
+            <span className="text-xs font-semibold text-[#B3AAA0]">
               Month-to-Month Expense Change
             </span>
-            <TrendingUp className="w-5 h-5 text-[#B85C38]" />
+            <TrendingUp className="w-5 h-5 text-[#D48262]" />
           </div>
           <p
             className={`text-3xl font-display font-extrabold font-mono-num ${
-              expenseMoMDiff > 0 ? 'text-[#B93829]' : 'text-[#2F6F4E]'
+              expenseMoMDiff > 0 ? 'text-[#DF7366]' : 'text-[#63A681]'
             }`}
           >
             {expenseMoMDiff >= 0 ? '+' : ''}
             {formatINR(expenseMoMDiff)}
           </p>
-          <p className="text-xs text-[#78716A]">
+          <p className="text-xs text-[#948C82]">
             {currMonthTrend.label} ({formatINR(currMonthTrend.expenses)}) vs.{' '}
             {prevMonthTrend.label} ({formatINR(prevMonthTrend.expenses)})
           </p>
         </div>
 
-        <div className="bg-[#EADBC8] rounded-[28px] p-6 border border-[#292725]/10 space-y-2">
+        <div className="bg-[#2A2622] rounded-[28px] p-6 border border-[#DED6CA]/12 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#B85C38]">
+            <span className="text-xs font-semibold text-[#D48262]">
               Budget Performance Score
             </span>
-            <BarChart3 className="w-5 h-5 text-[#292725]" />
+            <BarChart3 className="w-5 h-5 text-[#DED6CA]" />
           </div>
-          <p className="text-3xl font-display font-extrabold font-mono-num text-[#292725]">
+          <p className="text-3xl font-display font-extrabold font-mono-num text-[#DED6CA]">
             {budgetOverview.utilizationPercent}% Used
           </p>
-          <p className="text-xs text-[#4A4642]">
+          <p className="text-xs text-[#B3AAA0]">
             {formatINR(budgetOverview.remainingBudget)} remaining of{' '}
             {formatINR(budgetOverview.totalBudget)} limit
           </p>
@@ -120,13 +120,13 @@ export const FinancialInsightsView: React.FC<FinancialInsightsViewProps> = ({
       </div>
 
       {/* Personalized Natural-Language Insights Feed */}
-      <div className="bg-[#FAF5EE] rounded-[32px] p-6 sm:p-7 border border-[#292725]/10 space-y-5">
+      <div className="bg-[#201E1B] rounded-[32px] p-6 sm:p-7 border border-[#DED6CA]/10 space-y-5">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-display font-extrabold text-[#292725]">
+            <h2 className="text-lg font-display font-extrabold text-[#DED6CA]">
               Personalized Observations & Saving Suggestions ({insights.length})
             </h2>
-            <p className="text-xs text-[#78716A]">
+            <p className="text-xs text-[#948C82]">
               Derived automatically from your current month activity
             </p>
           </div>
@@ -143,17 +143,17 @@ export const FinancialInsightsView: React.FC<FinancialInsightsViewProps> = ({
 
             const accentColor =
               ins.type === 'alert'
-                ? 'text-[#B93829] bg-[#B93829]/10'
+                ? 'text-[#DF7366] bg-[#9E3529]/20'
                 : ins.type === 'warning'
-                ? 'text-[#C97A2B] bg-[#C97A2B]/15'
+                ? 'text-[#D49653] bg-[#B57630]/18'
                 : ins.type === 'positive'
-                ? 'text-[#2F6F4E] bg-[#2F6F4E]/15'
-                : 'text-[#B85C38] bg-[#B85C38]/15';
+                ? 'text-[#63A681] bg-[#2B6145]/20'
+                : 'text-[#D48262] bg-[#A35233]/20';
 
             return (
               <div
                 key={ins.id}
-                className="p-5 rounded-3xl bg-[#F5EBDD] border border-[#292725]/10 flex items-start gap-4"
+                className="p-5 rounded-3xl bg-[#181614] border border-[#DED6CA]/10 flex items-start gap-4"
               >
                 <div
                   className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${accentColor}`}
@@ -162,16 +162,16 @@ export const FinancialInsightsView: React.FC<FinancialInsightsViewProps> = ({
                 </div>
                 <div className="space-y-1 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-display font-bold text-[#292725]">
+                    <h3 className="text-sm font-display font-bold text-[#DED6CA]">
                       {ins.title}
                     </h3>
                     {ins.metric && (
-                      <span className="text-xs font-mono-num font-bold text-[#292725]">
+                      <span className="text-xs font-mono-num font-bold text-[#DED6CA]">
                         {ins.metric}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-[#4A4642] leading-relaxed">{ins.message}</p>
+                  <p className="text-xs text-[#B3AAA0] leading-relaxed">{ins.message}</p>
                 </div>
               </div>
             );
@@ -191,15 +191,15 @@ export const FinancialInsightsView: React.FC<FinancialInsightsViewProps> = ({
 
       {/* Category & Goal Performance Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-6 bg-[#FAF5EE] rounded-[32px] p-6 border border-[#292725]/10 space-y-4">
+        <div className="lg:col-span-6 bg-[#201E1B] rounded-[32px] p-6 border border-[#DED6CA]/10 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-display font-extrabold text-[#292725]">
+            <h2 className="text-base font-display font-extrabold text-[#DED6CA]">
               Category-Wise Spending Concentration
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('expenses')}
-              className="text-xs font-semibold text-[#B85C38] flex items-center gap-1 cursor-pointer"
+              className="text-xs font-semibold text-[#D48262] flex items-center gap-1 cursor-pointer"
             >
               <span>Inspect Ledger</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -211,14 +211,14 @@ export const FinancialInsightsView: React.FC<FinancialInsightsViewProps> = ({
               {categoryExpenseBreakdown.map((cat) => (
                 <div key={cat.category} className="space-y-1">
                   <div className="flex justify-between text-xs">
-                    <span className="font-semibold text-[#292725]">{cat.category}</span>
-                    <span className="font-mono-num text-[#4A4642]">
+                    <span className="font-semibold text-[#DED6CA]">{cat.category}</span>
+                    <span className="font-mono-num text-[#B3AAA0]">
                       {formatINR(cat.amount)} ({cat.percentage}%)
                     </span>
                   </div>
-                  <div className="w-full h-2 bg-[#F5EBDD] rounded-full overflow-hidden">
+                  <div className="w-full h-2 bg-[#171513] rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[#B85C38] rounded-full"
+                      className="h-full bg-[#A35233] rounded-full"
                       style={{ width: `${Math.min(100, cat.percentage)}%` }}
                     />
                   </div>
@@ -226,19 +226,19 @@ export const FinancialInsightsView: React.FC<FinancialInsightsViewProps> = ({
               ))}
             </div>
           ) : (
-            <p className="text-xs text-[#78716A]">No expenses recorded yet.</p>
+            <p className="text-xs text-[#948C82]">No expenses recorded yet.</p>
           )}
         </div>
 
-        <div className="lg:col-span-6 bg-[#FAF5EE] rounded-[32px] p-6 border border-[#292725]/10 space-y-4">
+        <div className="lg:col-span-6 bg-[#201E1B] rounded-[32px] p-6 border border-[#DED6CA]/10 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-display font-extrabold text-[#292725]">
+            <h2 className="text-base font-display font-extrabold text-[#DED6CA]">
               Savings Goals Trajectory
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('goals')}
-              className="text-xs font-semibold text-[#2F6F4E] flex items-center gap-1 cursor-pointer"
+              className="text-xs font-semibold text-[#63A681] flex items-center gap-1 cursor-pointer"
             >
               <span>Manage Goals</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -250,24 +250,24 @@ export const FinancialInsightsView: React.FC<FinancialInsightsViewProps> = ({
               {activeGoals.map((g) => (
                 <div
                   key={g.id}
-                  className="p-3.5 rounded-2xl bg-[#F5EBDD] flex items-center justify-between gap-4"
+                  className="p-3.5 rounded-2xl bg-[#181614] border border-[#DED6CA]/10 flex items-center justify-between gap-4"
                 >
                   <div className="space-y-1 flex-1">
-                    <p className="text-xs font-display font-bold text-[#292725]">
+                    <p className="text-xs font-display font-bold text-[#DED6CA]">
                       {g.goal_name}
                     </p>
-                    <div className="w-full h-2 bg-[#FAF5EE] rounded-full overflow-hidden">
+                    <div className="w-full h-2 bg-[#12110F] rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-[#2F6F4E] rounded-full"
+                        className="h-full bg-[#3B7D5A] rounded-full"
                         style={{ width: `${g.progressPercent}%` }}
                       />
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="text-xs font-mono-num font-bold text-[#2F6F4E]">
+                    <p className="text-xs font-mono-num font-bold text-[#63A681]">
                       {g.progressPercent}%
                     </p>
-                    <p className="text-[11px] font-mono-num text-[#78716A]">
+                    <p className="text-[11px] font-mono-num text-[#948C82]">
                       {formatINR(g.current_amount)} / {formatINR(g.target_amount)}
                     </p>
                   </div>
@@ -275,7 +275,7 @@ export const FinancialInsightsView: React.FC<FinancialInsightsViewProps> = ({
               ))}
             </div>
           ) : (
-            <p className="text-xs text-[#78716A]">No active savings goals yet.</p>
+            <p className="text-xs text-[#948C82]">No active savings goals yet.</p>
           )}
         </div>
       </div>

@@ -79,17 +79,17 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   return (
     <div className="space-y-7 pb-10">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#FAF5EE] rounded-[32px] p-6 border border-[#292725]/10">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#201E1B] rounded-[32px] p-6 border border-[#DED6CA]/10">
         <div className="flex items-center gap-4">
           <AvatarBadge variant={profilePicture} name={name} size="lg" />
           <div>
-            <span className="text-xs font-semibold text-[#B85C38]">
+            <span className="text-xs font-semibold text-[#D48262]">
               Account & Household Preferences
             </span>
-            <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-[#292725]">
+            <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-[#DED6CA]">
               {user.name}
             </h1>
-            <p className="text-xs text-[#78716A]">
+            <p className="text-xs text-[#948C82]">
               {user.email} · Default Currency: ₹ ({preferredCurrency})
             </p>
           </div>
@@ -98,7 +98,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
         <button
           type="button"
           onClick={onLogout}
-          className="px-5 py-3 rounded-2xl bg-[#292725] hover:bg-[#B93829] text-[#F5EBDD] font-display font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer self-start sm:self-auto"
+          className="px-5 py-3 rounded-2xl bg-[#2A2622] hover:bg-[#9E3529] text-[#DED6CA] hover:text-[#F0E9DF] border border-[#DED6CA]/15 font-display font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer self-start sm:self-auto"
         >
           <LogOut className="w-4 h-4" />
           <span>Sign Out of FOMO</span>
@@ -109,24 +109,24 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
         {/* Profile & Preferences Form */}
         <form
           onSubmit={handleSaveProfile}
-          className="lg:col-span-7 bg-[#FAF5EE] rounded-[32px] p-6 sm:p-7 border border-[#292725]/10 space-y-5"
+          className="lg:col-span-7 bg-[#201E1B] rounded-[32px] p-6 sm:p-7 border border-[#DED6CA]/10 space-y-5"
         >
-          <div className="flex items-center gap-2 border-b border-[#292725]/10 pb-3">
-            <User className="w-4 h-4 text-[#B85C38]" />
-            <h2 className="text-lg font-display font-extrabold text-[#292725]">
+          <div className="flex items-center gap-2 border-b border-[#DED6CA]/10 pb-3">
+            <User className="w-4 h-4 text-[#D48262]" />
+            <h2 className="text-lg font-display font-extrabold text-[#DED6CA]">
               Personal Information & Preferences
             </h2>
           </div>
 
           {profileMsg && (
-            <div className="p-3.5 rounded-2xl bg-[#2F6F4E]/15 text-[#2F6F4E] text-xs font-semibold flex items-center gap-2">
+            <div className="p-3.5 rounded-2xl bg-[#2B6145]/20 border border-[#63A681]/25 text-[#63A681] text-xs font-semibold flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4" />
               <span>{profileMsg}</span>
             </div>
           )}
 
           {profileError && (
-            <div className="p-3.5 rounded-2xl bg-[#B93829]/10 text-[#B93829] text-xs font-semibold">
+            <div className="p-3.5 rounded-2xl bg-[#9E3529]/20 border border-[#DF7366]/25 text-[#DF7366] text-xs font-semibold">
               {profileError}
             </div>
           )}
@@ -135,7 +135,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
             <div>
               <label
                 htmlFor="profile-name"
-                className="block text-xs font-semibold text-[#292725] mb-1"
+                className="block text-xs font-semibold text-[#DED6CA] mb-1"
               >
                 Full Name
               </label>
@@ -144,14 +144,14 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full px-4 py-3 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-sm text-[#292725]"
+                className="w-full px-4 py-3 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-sm text-[#DED6CA] focus:outline-none focus:border-[#D48262]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="profile-occupation"
-                className="block text-xs font-semibold text-[#292725] mb-1"
+                className="block text-xs font-semibold text-[#DED6CA] mb-1"
               >
                 Role / Occupation
               </label>
@@ -160,14 +160,14 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                 type="text"
                 value={occupation}
                 onChange={(e) => setOccupation(e.target.value)}
-                className="w-full px-4 py-3 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-sm text-[#292725]"
+                className="w-full px-4 py-3 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-sm text-[#DED6CA] focus:outline-none focus:border-[#D48262]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="profile-family"
-                className="block text-xs font-semibold text-[#292725] mb-1"
+                className="block text-xs font-semibold text-[#DED6CA] mb-1"
               >
                 Household Members
               </label>
@@ -178,14 +178,14 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                 max="20"
                 value={familySize}
                 onChange={(e) => setFamilySize(e.target.value)}
-                className="w-full px-4 py-3 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-sm font-mono-num text-[#292725]"
+                className="w-full px-4 py-3 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-sm font-mono-num text-[#DED6CA] focus:outline-none focus:border-[#D48262]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="profile-currency"
-                className="block text-xs font-semibold text-[#292725] mb-1"
+                className="block text-xs font-semibold text-[#DED6CA] mb-1"
               >
                 Preferred Currency Format
               </label>
@@ -193,7 +193,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                 id="profile-currency"
                 value={preferredCurrency}
                 onChange={(e) => setPreferredCurrency(e.target.value)}
-                className="w-full px-4 py-3 rounded-2xl bg-[#F5EBDD] border border-[#292725]/15 text-sm text-[#292725]"
+                className="w-full px-4 py-3 rounded-2xl bg-[#181614] border border-[#DED6CA]/15 text-sm text-[#DED6CA] focus:outline-none focus:border-[#D48262]"
               >
                 <option value="INR">Indian Rupee (₹ / INR - 1,00,000)</option>
               </select>
@@ -202,7 +202,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
 
           {/* Avatar Style Picker */}
           <div>
-            <p className="text-xs font-semibold text-[#292725] mb-2">Avatar Theme</p>
+            <p className="text-xs font-semibold text-[#DED6CA] mb-2">Avatar Theme</p>
             <div className="flex flex-wrap gap-2.5">
               {AVATAR_OPTIONS.map((opt) => (
                 <button
@@ -211,8 +211,8 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                   onClick={() => setProfilePicture(opt.id)}
                   className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                     profilePicture === opt.id
-                      ? 'bg-[#292725] text-[#F5EBDD] border-[#292725]'
-                      : 'bg-[#F5EBDD] text-[#4A4642] border-[#292725]/10'
+                      ? 'bg-[#A35233] text-[#F0E9DF] border-[#A35233]'
+                      : 'bg-[#181614] text-[#B3AAA0] border-[#DED6CA]/12 hover:text-[#DED6CA]'
                   }`}
                 >
                   {opt.label}
@@ -222,8 +222,8 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
           </div>
 
           {/* Notification Toggles */}
-          <div className="space-y-2.5 pt-2 border-t border-[#292725]/10">
-            <p className="text-xs font-display font-bold text-[#292725]">
+          <div className="space-y-2.5 pt-2 border-t border-[#DED6CA]/10">
+            <p className="text-xs font-display font-bold text-[#DED6CA]">
               Notification Preferences
             </p>
             {[
@@ -253,9 +253,9 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
               return (
                 <label
                   key={item.key}
-                  className="flex items-center justify-between p-3 rounded-2xl bg-[#F5EBDD] text-xs cursor-pointer"
+                  className="flex items-center justify-between p-3 rounded-2xl bg-[#181614] border border-[#DED6CA]/10 text-xs cursor-pointer"
                 >
-                  <span className="font-medium text-[#292725]">{item.label}</span>
+                  <span className="font-medium text-[#DED6CA]">{item.label}</span>
                   <input
                     type="checkbox"
                     checked={checked}
@@ -265,19 +265,19 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                         [item.key]: e.target.checked,
                       })
                     }
-                    className="w-4 h-4 accent-[#B85C38]"
+                    className="w-4 h-4 accent-[#D48262]"
                   />
                 </label>
               );
             })}
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-2xl bg-[#EADBC8]/60 text-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-2xl bg-[#2A2622] border border-[#DED6CA]/12 text-xs">
               <div className="space-y-0.5">
-                <p className="font-semibold text-[#292725] flex items-center gap-1.5">
-                  <Bell className="w-3.5 h-3.5 text-[#B85C38]" />
+                <p className="font-semibold text-[#DED6CA] flex items-center gap-1.5">
+                  <Bell className="w-3.5 h-3.5 text-[#D48262]" />
                   <span>Browser Alerts for Due Schedules</span>
                 </p>
-                <p className="text-[11px] text-[#4A4642]">
+                <p className="text-[11px] text-[#B3AAA0]">
                   {browserNotifPermission === 'granted'
                     ? 'Allowed on this browser for due recurring reminders.'
                     : browserNotifPermission === 'denied'
@@ -291,7 +291,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={onEnableBrowserNotifications}
-                  className="px-3.5 py-2 rounded-xl bg-[#292725] text-[#FAF5EE] text-xs font-semibold cursor-pointer whitespace-nowrap self-start sm:self-center"
+                  className="px-3.5 py-2 rounded-xl bg-[#181614] hover:bg-[#12110F] text-[#DED6CA] border border-[#DED6CA]/15 text-xs font-semibold cursor-pointer whitespace-nowrap self-start sm:self-center"
                 >
                   Enable Alerts
                 </button>
@@ -302,7 +302,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
           <button
             type="submit"
             disabled={isSavingProfile}
-            className="px-6 py-3 rounded-2xl bg-[#B85C38] hover:bg-[#9B492A] text-[#FAF5EE] font-display font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer"
+            className="px-6 py-3 rounded-2xl bg-[#A35233] hover:bg-[#8C452A] text-[#F0E9DF] font-display font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer"
           >
             <Save className="w-4 h-4" />
             <span>{isSavingProfile ? 'Saving Changes...' : 'Save Profile Settings'}</span>
@@ -311,42 +311,42 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
 
         {/* Connected Google Account & Cloud Sync Card */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="bg-[#FAF5EE] rounded-[32px] p-6 sm:p-7 border border-[#292725]/10 space-y-4">
-            <div className="flex items-center gap-2 border-b border-[#292725]/10 pb-3">
-              <Cloud className="w-4 h-4 text-[#B85C38]" />
-              <h2 className="text-lg font-display font-extrabold text-[#292725]">
+          <div className="bg-[#201E1B] rounded-[32px] p-6 sm:p-7 border border-[#DED6CA]/10 space-y-4">
+            <div className="flex items-center gap-2 border-b border-[#DED6CA]/10 pb-3">
+              <Cloud className="w-4 h-4 text-[#D48262]" />
+              <h2 className="text-lg font-display font-extrabold text-[#DED6CA]">
                 Connected Google Account & Sync
               </h2>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#F5EBDD] border border-[#292725]/10 space-y-1.5">
-              <span className="text-[11px] font-semibold text-[#2F6F4E]">
+            <div className="p-4 rounded-2xl bg-[#181614] border border-[#DED6CA]/10 space-y-1.5">
+              <span className="text-[11px] font-semibold text-[#63A681]">
                 Cloud Sync Active · Persistent Session
               </span>
-              <p className="text-sm font-display font-bold text-[#292725] break-all">
+              <p className="text-sm font-display font-bold text-[#DED6CA] break-all">
                 {user.email}
               </p>
-              <p className="text-xs text-[#4A4642]">
+              <p className="text-xs text-[#B3AAA0]">
                 Signed in via Google Authentication. Your session stays active across browser
                 reloads until you click Sign Out.
               </p>
             </div>
 
-            <p className="text-xs text-[#78716A] leading-relaxed">
+            <p className="text-xs text-[#948C82] leading-relaxed">
               Every income entry, household expense, monthly budget limit, and savings goal is
               saved permanently to your personal Cloud Firestore workspace and remains intact across
               visits and app updates.
             </p>
           </div>
 
-          <div className="bg-[#EADBC8] rounded-[32px] p-6 border border-[#292725]/10 space-y-2 text-xs text-[#292725]">
+          <div className="bg-[#2A2622] rounded-[32px] p-6 border border-[#DED6CA]/12 space-y-2 text-xs text-[#DED6CA]">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#B85C38]" />
+              <ShieldCheck className="w-4 h-4 text-[#D48262]" />
               <p className="font-display font-bold text-sm">
                 Account Privacy & Cloud Isolation
               </p>
             </div>
-            <p className="text-[#4A4642] leading-relaxed">
+            <p className="text-[#B3AAA0] leading-relaxed">
               Your financial records are stored in Cloud Firestore and strictly isolated to your
               verified Google account. Nobody else can view, edit, or delete your personal
               transactions, budgets, or savings goals.

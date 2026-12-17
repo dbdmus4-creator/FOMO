@@ -2,23 +2,24 @@
 
 @layer base {
   :root {
-    --fomo-orange: #B85C38;
-    --fomo-orange-dark: #9B492A;
-    --fomo-ivory: #F5EBDD;
-    --fomo-cream: #FAF5EE;
-    --fomo-beige: #EADBC8;
-    --fomo-beige-dark: #DECAB2;
-    --fomo-black: #292725;
-    --fomo-charcoal: #4A4642;
-    --fomo-muted: #78716A;
-    --fomo-green: #2F6F4E;
-    --fomo-red: #B93829;
-    --fomo-amber: #C97A2B;
+    --fomo-orange: #D48262;
+    --fomo-orange-dark: #A35233;
+    --fomo-ivory: #161513;
+    --fomo-cream: #201E1B;
+    --fomo-beige: #2A2622;
+    --fomo-beige-dark: #35302B;
+    --fomo-black: #DED6CA;
+    --fomo-charcoal: #B3AAA0;
+    --fomo-muted: #948C82;
+    --fomo-green: #63A681;
+    --fomo-red: #DF7366;
+    --fomo-amber: #D49653;
+    color-scheme: dark;
   }
 
   body {
-    background-color: #F5EBDD;
-    color: #292725;
+    background-color: #161513;
+    color: #DED6CA;
     font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-font-smoothing: antialiased;
     margin: 0;
@@ -35,21 +36,21 @@
   }
 }
 
-/* Custom subtle scrollbars matching Warm Ivory aesthetic */
+/* Custom subtle scrollbars matching dimmed matte aesthetic */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #F5EBDD;
+  background: #161513;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #D6C3AC;
+  background: #3A3530;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #B85C38;
+  background: #A35233;
 }
